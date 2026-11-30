@@ -303,8 +303,8 @@
   },
   "authCreator": {
     "backAria": "Back",
-    "title": "Request to become a Kiibee creator",
-    "subtitle": "We're excited you want to join Kiibee! Before getting started, please fill out the form below. We review all creator requests to ensure high-quality content on the platform.",
+    "title": "Become Part of Kiibee",
+    "subtitle": "Do you have content you'd like to share on Kiibee? We'd love to hear from you! Simply fill out the form below so we can get to know you and your content a little better. We'll review your information and get back to you as soon as possible.",
     "haveAccount": "Already have an account?",
     "login": "Log in",
     "form": {
@@ -333,7 +333,9 @@
       "privacy": "Privacy Policy",
       "submit": "Submit request",
       "submitSuccess": "Creator application submitted successfully.",
-      "submitError": "Failed to submit creator application."
+      "submitError": "Failed to submit creator application.",
+      "applicationExists": "A creator application with this email already exists.",
+      "emailExists": "An account with this email already exists."
     },
     "requestSent": {
       "title": "Thank you! Your request has been sent.",

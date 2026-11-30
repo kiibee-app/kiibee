@@ -303,8 +303,8 @@
   },
   "authCreator": {
     "backAria": "Tilbage",
-    "title": "Anmod om at blive kreatør eller udgiver",
-    "subtitle": "Vi er glade for, at du vil være med på Kiibee! Før du går i gang, bedes du udfylde formularen nedenfor. Vi gennemgår alle anmodninger for at sikre indhold af høj kvalitet på platformen.",
+    "title": "Bliv en del af Kiibee",
+    "subtitle": "Har du indhold, du gerne vil dele på Kiibee? Så vil vi meget gerne høre fra dig! Udfyld formularen nedenfor, så vi kan lære dig og dit indhold lidt bedre at kende. Vi gennemgår dine oplysninger og vender tilbage til dig hurtigst muligt.",
     "haveAccount": "Har du allerede en konto?",
     "login": "Log ind",
     "form": {
@@ -330,10 +330,12 @@
       "consentPrefix": "Jeg accepterer Kiibees",
       "terms": "Handelsesbetingelser",
       "and": "og",
-      "privacy": "Privatlivs politik",
+      "privacy": "Privatlivspolitik",
       "submit": "Send anmodning",
       "submitSuccess": "Anmodning indsendt med succes.",
-      "submitError": "Kunne ikke indsende anmodning."
+      "submitError": "Kunne ikke indsende anmodning.",
+      "applicationExists": "Der findes allerede en kreatøransøgning med denne e-mailadresse.",
+      "emailExists": "Der findes allerede en konto med denne e-mailadresse."
     },
     "requestSent": {
       "title": "Tak! Din anmodning er sendt.",
