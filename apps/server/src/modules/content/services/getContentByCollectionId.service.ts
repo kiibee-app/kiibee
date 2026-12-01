@@ -18,6 +18,7 @@ export const getContentByCollectionIdService = async (collectionId: string) => {
         slug: mediaFiles.slug,
         description: mediaFiles.description,
         visibility: mediaFiles.visibility,
+        isPublished: mediaFiles.isPublished,
         createdAt: mediaFiles.createdAt,
         accessType: mediaFiles.accessType,
         buyPrice: mediaFiles.buyPrice,
@@ -53,6 +54,7 @@ export const getContentByCollectionIdService = async (collectionId: string) => {
       buyPrice: item.buyPrice,
       rentPrice: item.rentPrice,
       hasPassword: Boolean(item.hasPassword),
+      isPublished: item.isPublished,
       visibility:
         item.visibility.charAt(0).toUpperCase() + item.visibility.slice(1),
       createdAt: item.createdAt,

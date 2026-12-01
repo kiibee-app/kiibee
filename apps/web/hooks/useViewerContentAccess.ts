@@ -83,7 +83,7 @@ const hasLocalCreatorUnlock = (
 function useProfileEntitlement(creatorId?: string | null, userId?: string) {
   const { data } = useQuery({
     queryKey: ["profile-payment", creatorId, userId],
-    enabled: Boolean(creatorId && userId && creatorId !== userId),
+    enabled: Boolean(creatorId && userId),
     staleTime: 0,
     refetchInterval: 30_000,
     queryFn: async () =>
@@ -97,11 +97,7 @@ function useProfileEntitlement(creatorId?: string | null, userId?: string) {
         hasAccess: boolean;
       },
   });
-  return Boolean(
-    creatorId !== userId &&
-    (data?.required || data?.codeRequired) &&
-    data.hasAccess,
-  );
+  return Boolean((data?.required || data?.codeRequired) && data.hasAccess);
 }
 
 export function useViewerContentAccess(

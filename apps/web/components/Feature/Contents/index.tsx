@@ -127,7 +127,12 @@ function CreatorsContentsInner() {
     return (collectionContents ?? []).some((item) => {
       const isWeb =
         String(item.contentType ?? "").toLowerCase() === FORMAT_TYPE.WEB;
-      return !isWeb && !checkHasPriceOrCode(item);
+      return (
+        item.isPublished === true &&
+        item.visibility.toLowerCase() === "public" &&
+        !isWeb &&
+        !checkHasPriceOrCode(item)
+      );
     });
   }, [collectionContents, selectedCollection]);
 

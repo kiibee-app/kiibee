@@ -222,9 +222,9 @@
     "submitFailed": "Vi kunne ikke sende nulstillingslinket lige nu. Prøv igen."
   },
   "viewerSignup": {
-    "title": "Opret seer konto",
+    "title": "Opret din seerkonto her",
     "heading": "Opret seer konto",
-    "description": "Seer-tilmeldingsformular kommer snart...",
+    "description": "Opret din personlige Kiibee-konto, og få nem adgang til dit købte og lejede indhold – samlet ét sted.",
     "haveAccount": "Har du allerede en konto?",
     "login": "Log ind",
     "preference": {

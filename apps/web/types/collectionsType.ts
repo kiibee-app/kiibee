@@ -40,6 +40,7 @@ export type CollectionContentRow = {
   name: string;
   description?: string;
   visibility: CollectionContentVisibilityType;
+  isPublished?: boolean;
   createdAt: string;
   contentType: CollectionContentType;
   actions: string;

@@ -82,10 +82,7 @@ export function useCreatorAccessGate(customCreatorId?: string | null): {
     queryKey: ["profile-payment", canonicalCreatorId, currentUserId],
     enabled: Boolean(isPublicView && canonicalCreatorId),
     queryFn: async () => {
-      const route =
-        currentUserId && currentUserId !== canonicalCreatorId
-          ? "profile-entitlement"
-          : "profile-payment";
+      const route = currentUserId ? "profile-entitlement" : "profile-payment";
       const result = await axiosClient.get(
         `/content/${route}/${encodeURIComponent(canonicalCreatorId!)}`,
       );

@@ -222,9 +222,9 @@
     "submitFailed": "We could not send a reset link right now. Please try again."
   },
   "viewerSignup": {
-    "title": "Create viewer account",
+    "title": "Create your Kiibee viewer-account",
     "heading": "Create Viewer Account",
-    "description": "Viewer signup form coming soon...",
+    "description": "Create your personal Kiibee account and enjoy easy access to all your purchased and rented content – all in one place.",
     "haveAccount": "Already have an account?",
     "login": "Log in",
     "preference": {
