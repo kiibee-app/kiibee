@@ -184,11 +184,6 @@ export function useCreatorAccessGate(customCreatorId?: string | null): {
       return true;
     }
 
-    if (finalGateType === TYPE_CODE && !currentUserId) {
-      setIsLoginModalVisible(true);
-      return false;
-    }
-
     const request =
       finalGateType === TYPE_CODE
         ? axiosClient.post(API.content.verifyCode(targetCreatorId), {

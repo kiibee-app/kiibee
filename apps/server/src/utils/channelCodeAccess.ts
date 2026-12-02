@@ -1,3 +1,4 @@
+import { hasGuestChannelAccess } from './guestChannelAccess';
 import { randomUUID } from 'crypto';
 import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import { db } from 'src/database/db';
@@ -20,7 +21,11 @@ export function channelCodeHashes(stored?: string | null): string[] {
     return [];
   }
 }
-export async function getChannelCodeState(creatorId: string, userId?: string) {
+export async function getChannelCodeState(
+  creatorId: string,
+  userId?: string,
+  cookie?: string,
+) {
   const [setting] = await db
     .select()
     .from(contentSettings)
@@ -60,6 +65,11 @@ export async function getChannelCodeState(creatorId: string, userId?: string) {
           )
           .limit(1)
       : [];
+  const guestAccess = Boolean(
+    creator &&
+    !creator.isDeleted &&
+    hasGuestChannelAccess(cookie, creatorId, setting.passwordHash),
+  );
   return {
     collectionId: undefined,
     buyPrice: undefined,
@@ -67,7 +77,9 @@ export async function getChannelCodeState(creatorId: string, userId?: string) {
     required: false,
     codeRequired: true,
     hasAccess: Boolean(
-      creator && !creator.isDeleted && (userId === creatorId || grant),
+      creator &&
+      !creator.isDeleted &&
+      (userId === creatorId || grant || guestAccess),
     ),
     rentDuration: pass?.rentDuration ?? null,
     accessBoxText: setting.accessBoxText,

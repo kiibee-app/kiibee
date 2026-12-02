@@ -16,8 +16,9 @@ export const isProfilePass = (id?: string | null) =>
 export async function getProfilePaymentState(
   creatorId: string,
   viewerId?: string,
+  cookie?: string,
 ) {
-  const codeState = await getChannelCodeState(creatorId, viewerId);
+  const codeState = await getChannelCodeState(creatorId, viewerId, cookie);
   if (codeState) return codeState;
   const [setting] = await db
     .select({
