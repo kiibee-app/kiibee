@@ -271,7 +271,13 @@ function TutorialCard({
 
     const isLoggedIn = Boolean(user && user.id);
 
-    if (button.requiresAuth && !isLoggedIn && !isWebContent) {
+    if (
+      button.requiresAuth &&
+      !isLoggedIn &&
+      !isWebContent &&
+      !hasAccess &&
+      !tutorial.isFree
+    ) {
       const isPurchaseOrRent =
         isBuyActionLabel(button.label) || isRentActionLabel(button.label);
       if (isPurchaseOrRent) {
