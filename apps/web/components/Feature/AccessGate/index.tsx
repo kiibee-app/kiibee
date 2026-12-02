@@ -59,6 +59,7 @@ const EMPTY_STRING = "";
 
 type AccessGateProps = {
   align?: "left" | "center";
+  allowGuestCode?: boolean;
   type: AccessGateType;
   accessBoxText?: string | null;
   paymentOptions?: {
@@ -78,6 +79,7 @@ function CodeGate({
   accessBoxText,
   rentDuration,
   requireLogin,
+  allowGuestCode,
   variant,
   onSuccess,
 }: {
@@ -85,6 +87,7 @@ function CodeGate({
   variant: AccessGateVariant;
   rentDuration?: string | null;
   requireLogin?: boolean;
+  allowGuestCode?: boolean;
   onSuccess?: (
     value: string,
     name?: string,
@@ -105,7 +108,7 @@ function CodeGate({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!code.trim() || !onSuccess) return;
-    if ((rentDuration || requireLogin) && !user?.id) {
+    if (!allowGuestCode && (rentDuration || requireLogin) && !user?.id) {
       setShowLogin(true);
       return;
     }
@@ -429,6 +432,7 @@ function PaymentGate({
 
 export default function AccessGate({
   align = "left",
+  allowGuestCode = false,
   accessBoxText,
   type,
   paymentOptions,
@@ -449,6 +453,7 @@ export default function AccessGate({
         ) : type === TYPE_CODE ? (
           <CodeGate
             rentDuration={paymentOptions?.rentDuration}
+            allowGuestCode={allowGuestCode}
             requireLogin={Boolean(paymentOptions)}
             accessBoxText={accessBoxText}
             variant={variant}
