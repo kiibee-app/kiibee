@@ -83,13 +83,13 @@ const hasLocalCreatorUnlock = (
 function useProfileEntitlement(creatorId?: string | null, userId?: string) {
   const { data } = useQuery({
     queryKey: ["profile-payment", creatorId, userId],
-    enabled: Boolean(creatorId && userId),
+    enabled: Boolean(creatorId),
     staleTime: 0,
     refetchInterval: 30_000,
     queryFn: async () =>
       (
         await axiosClient.get(
-          `/content/profile-entitlement/${encodeURIComponent(creatorId!)}`,
+          `/content/${userId ? "profile-entitlement" : "profile-payment"}/${encodeURIComponent(creatorId!)}`,
         )
       ).data.data as {
         required: boolean;
