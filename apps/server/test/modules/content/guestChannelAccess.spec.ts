@@ -24,6 +24,18 @@ describe('guest channel access', () => {
     expect(hasGuestChannelAccess(undefined, creator, hash)).toBe(false);
   });
 
+  it('allows the production website to send the cookie to the API', () => {
+    const previousEnv = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      expect(createGuestChannelCookie(creator, hash, null)).toContain(
+        'SameSite=None; Secure',
+      );
+    } finally {
+      process.env.NODE_ENV = previousEnv;
+    }
+  });
+
   it('expires timed access and rejects tampered cookies', () => {
     jest.useFakeTimers();
     try {
