@@ -1,6 +1,5 @@
 "use client";
 
-import { useChannelCodeVisit } from "./useChannelCodeVisit";
 import { useChannelOwnerAccess } from "@/hooks/useChannelOwnerAccess";
 import { useQuery } from "@tanstack/react-query";
 import { axiosClient } from "@/lib/http/axiosClient";
@@ -82,16 +81,15 @@ const hasLocalCreatorUnlock = (
 };
 
 function useProfileEntitlement(creatorId?: string | null, userId?: string) {
-  const hasCodeVisit = useChannelCodeVisit(creatorId, userId);
   const { data } = useQuery({
     queryKey: ["profile-payment", creatorId, userId],
-    enabled: Boolean(creatorId && userId && creatorId !== userId),
+    enabled: Boolean(creatorId),
     staleTime: 0,
     refetchInterval: 30_000,
     queryFn: async () =>
       (
         await axiosClient.get(
-          `/content/profile-entitlement/${encodeURIComponent(creatorId!)}`,
+          `/content/${userId ? "profile-entitlement" : "profile-payment"}/${encodeURIComponent(creatorId!)}`,
         )
       ).data.data as {
         required: boolean;
@@ -99,11 +97,7 @@ function useProfileEntitlement(creatorId?: string | null, userId?: string) {
         hasAccess: boolean;
       },
   });
-  return Boolean(
-    creatorId !== userId &&
-    (data?.required || (data?.codeRequired && hasCodeVisit)) &&
-    data.hasAccess,
-  );
+  return Boolean((data?.required || data?.codeRequired) && data.hasAccess);
 }
 
 export function useViewerContentAccess(

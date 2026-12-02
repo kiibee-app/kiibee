@@ -1,7 +1,5 @@
 "use client";
 
-import { useChannelCodeVisit } from "./useChannelCodeVisit";
-import { rememberChannelCodeVisit } from "@/utils/channelCodeVisit";
 import { useChannelOwnerAccess } from "@/hooks/useChannelOwnerAccess";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -84,10 +82,7 @@ export function useCreatorAccessGate(customCreatorId?: string | null): {
     queryKey: ["profile-payment", canonicalCreatorId, currentUserId],
     enabled: Boolean(isPublicView && canonicalCreatorId),
     queryFn: async () => {
-      const route =
-        currentUserId && currentUserId !== canonicalCreatorId
-          ? "profile-entitlement"
-          : "profile-payment";
+      const route = currentUserId ? "profile-entitlement" : "profile-payment";
       const result = await axiosClient.get(
         `/content/${route}/${encodeURIComponent(canonicalCreatorId!)}`,
       );
@@ -113,9 +108,8 @@ export function useCreatorAccessGate(customCreatorId?: string | null): {
       : false;
   const isOwnPublicChannel =
     isPublicView && currentUserId === canonicalCreatorId;
-  const hasCodeVisit = useChannelCodeVisit(canonicalCreatorId, currentUserId);
   const hasProfileCodeAccess = Boolean(
-    paymentState?.codeRequired && paymentState.hasAccess && hasCodeVisit,
+    paymentState?.codeRequired && paymentState.hasAccess,
   );
   const isUnlocked = paymentState?.codeRequired
     ? hasProfileCodeAccess ||
@@ -190,11 +184,6 @@ export function useCreatorAccessGate(customCreatorId?: string | null): {
       return true;
     }
 
-    if (finalGateType === TYPE_CODE && !currentUserId) {
-      setIsLoginModalVisible(true);
-      return false;
-    }
-
     const request =
       finalGateType === TYPE_CODE
         ? axiosClient.post(API.content.verifyCode(targetCreatorId), {
@@ -210,7 +199,6 @@ export function useCreatorAccessGate(customCreatorId?: string | null): {
 
     await request;
     if (finalGateType === TYPE_CODE) {
-      rememberChannelCodeVisit(canonicalCreatorId, currentUserId);
       await queryClient.invalidateQueries({
         queryKey: ["profile-payment", canonicalCreatorId],
       });

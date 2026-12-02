@@ -100,9 +100,11 @@ function FormatPageContent() {
             <PageWrapper>
               {isLoading ? (
                 <Grid>
-                  {Array.from({ length: EXPLORE_INITIAL_PAGE_SIZE }).map((_, i) => (
-                    <Skeleton.Card key={i} />
-                  ))}
+                  {Array.from({ length: EXPLORE_INITIAL_PAGE_SIZE }).map(
+                    (_, i) => (
+                      <Skeleton.Card key={i} />
+                    ),
+                  )}
                 </Grid>
               ) : filteredTutorials.length > 0 ? (
                 <Grid>
@@ -146,9 +148,11 @@ export default function FormatPage() {
             <Section>
               <PageWrapper>
                 <Grid>
-                  {Array.from({ length: EXPLORE_INITIAL_PAGE_SIZE }).map((_, i) => (
-                    <Skeleton.Card key={i} />
-                  ))}
+                  {Array.from({ length: EXPLORE_INITIAL_PAGE_SIZE }).map(
+                    (_, i) => (
+                      <Skeleton.Card key={i} />
+                    ),
+                  )}
                 </Grid>
               </PageWrapper>
             </Section>

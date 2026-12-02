@@ -1,3 +1,4 @@
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import {
   BadRequestException,
   Body,
@@ -58,7 +59,7 @@ export class MediaController {
     return result;
   }
 
-  @UseGuards(JwtAuthGuard, CheckMediaAccessGuard)
+  @UseGuards(OptionalJwtAuthGuard, CheckMediaAccessGuard)
   @Get('videos/stream')
   async stream(@Query('key') key: string, @Req() req: FastifyRequest) {
     const role = (req as FastifyRequest & { user?: { role?: string } }).user
@@ -66,7 +67,8 @@ export class MediaController {
     const result = await this.mediaService.getStreamUrl(key, {
       recordView: role !== ROLE.ADMIN,
     });
-    await recordRentalStream((req as any).user.userId, key, role);
+    if ((req as any).user?.userId)
+      await recordRentalStream((req as any).user.userId, key, role);
     return result;
   }
 
@@ -128,14 +130,14 @@ export class MediaController {
     };
   }
 
-  @UseGuards(JwtAuthGuard, CheckMediaAccessGuard)
+  @UseGuards(OptionalJwtAuthGuard, CheckMediaAccessGuard)
   @Get('file/signed-url')
   async getSignedUrl(@Query('key') key: string, @Req() req: FastifyRequest) {
     const url = await this.mediaService.fileUpload.getSignedUrl(
       key,
       apiBaseFromRequest(req),
     );
-    if (!/\.(pdf|epub)(?:\?|$)/i.test(key)) {
+    if ((req as any).user?.userId && !/\.(pdf|epub)(?:\?|$)/i.test(key)) {
       await recordRentalStream(
         (req as any).user.userId,
         key,

@@ -84,6 +84,7 @@ const hasActiveCollectionAccess = async (
 export const getPublicCollectionService = async (
   collectionId: string,
   viewerId?: string,
+  cookie?: string,
 ) => {
   try {
     if (!collectionId) {
@@ -139,6 +140,7 @@ export const getPublicCollectionService = async (
     const profile = await getProfilePaymentState(
       collection.creatorId,
       viewerId,
+      cookie,
     );
     const itemConditions = [
       channelPass

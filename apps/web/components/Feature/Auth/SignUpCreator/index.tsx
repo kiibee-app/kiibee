@@ -61,6 +61,13 @@ export default function SignUpCreatorSection() {
     handleFormSubmit,
   } = useCreatorRequestForm();
 
+  const localizedFormMessage =
+    formMessage === "A creator application with this email already exists"
+      ? t("authCreator.form.applicationExists")
+      : formMessage === "Email already exists"
+        ? t("authCreator.form.emailExists")
+        : formMessage;
+
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstileRef = useRef<TurnstileRef>(null);
 
@@ -158,7 +165,7 @@ export default function SignUpCreatorSection() {
 
           {(formMessage || errors.agreed?.message) && (
             <FormMessage $tone={messageTone} role={ALERT}>
-              {formMessage || String(errors.agreed?.message)}
+              {localizedFormMessage || String(errors.agreed?.message)}
             </FormMessage>
           )}
 
