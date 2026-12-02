@@ -185,10 +185,11 @@ export default function SingleContentPage(props: SingleContentPageProps) {
   const canViewAsGuest = Boolean(
     content &&
     !accessGate &&
-    content.accessType !== "paid" &&
-    (!content.isPaidCollection || hasCollectionAccess) &&
-    ((hero.contentType === FORMAT_TYPE.WEB && hasGuestGateAccess) ||
-      (isFreeContentItem(content) && !content.isPaidCollection)),
+    (hasGuestGateAccess ||
+      (content.accessType !== "paid" &&
+        (!content.isPaidCollection || hasCollectionAccess) &&
+        isFreeContentItem(content) &&
+        !content.isPaidCollection)),
   );
 
   const handleActionClick = useCallback(

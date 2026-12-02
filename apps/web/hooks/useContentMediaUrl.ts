@@ -15,6 +15,7 @@ import {
 import { extractCloudflareStreamVideoId } from "@/utils/media";
 import { readStoredLoginUser } from "@/hooks/auth/useLogin";
 import { isFreeContentItem } from "@/utils/contentPricingActions";
+import { useViewerContentAccess } from "@/hooks/useViewerContentAccess";
 import { FORMAT_TYPE } from "@/utils/types";
 
 export function useContentMediaUrl(
@@ -26,8 +27,14 @@ export function useContentMediaUrl(
   const contentMediaKey = content && getContentMediaKey(content);
   const cloudflareVideoId = extractCloudflareStreamVideoId(contentMediaKey);
 
+  const { hasCollectionAccess: hasChannelAccess } = useViewerContentAccess(
+    content?.id ?? "",
+    content?.creatorId,
+    content?.collectionId,
+  );
   const guestFreeContent =
     !readStoredLoginUser()?.id &&
+    !hasChannelAccess &&
     content &&
     isFreeContentItem(content) &&
     !content.isPaidCollection;

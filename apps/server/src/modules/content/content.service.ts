@@ -121,12 +121,14 @@ export class ContentService {
     userId: string,
     creatorSlug?: string,
     collectionSlug?: string,
+    cookie?: string,
   ) {
     return getSingleContentService(
       contentId,
       userId,
       creatorSlug,
       collectionSlug,
+      cookie,
     );
   }
 
@@ -134,8 +136,12 @@ export class ContentService {
     return getRelatedCollectionContentService(contentId, viewerId);
   }
 
-  async getPublicCollectionService(collectionId: string, viewerId?: string) {
-    return getPublicCollectionService(collectionId, viewerId);
+  async getPublicCollectionService(
+    collectionId: string,
+    viewerId?: string,
+    cookie?: string,
+  ) {
+    return getPublicCollectionService(collectionId, viewerId, cookie);
   }
 
   async getAdminCreatorContents(creatorId: string) {
@@ -150,8 +156,9 @@ export class ContentService {
     contentId: string,
     code: string,
     userId?: string,
+    onGuest?: (hash: string, duration: string | null) => void,
   ) {
-    return verifyContentAccessCode(contentId, code, userId);
+    return verifyContentAccessCode(contentId, code, userId, onGuest);
   }
 
   async makeContentFreeService(contentId: string) {

@@ -1,4 +1,5 @@
 import {
+  channelCodeHashes,
   getChannelCodeState,
   redeemChannelCode,
 } from 'src/utils/channelCodeAccess';
@@ -95,11 +96,25 @@ export const verifyContentAccessCode = async (
   targetId: string,
   code: string,
   userId?: string,
+  onGuest?: (hash: string, duration: string | null) => void,
 ) => {
   const channel = await getChannelCodeState(targetId, userId);
   if (channel) {
     await requirePubliclyVisibleCreator(targetId);
-    if (!userId) return fail('Login required', HttpStatus.UNAUTHORIZED);
+    if (!userId) {
+      const [setting] = await db
+        .select({ passwordHash: contentSettings.passwordHash })
+        .from(contentSettings)
+        .where(eq(contentSettings.userId, targetId))
+        .limit(1);
+      for (const hash of channelCodeHashes(setting?.passwordHash)) {
+        if (await comparePassword(code, hash)) {
+          onGuest?.(hash, channel.rentDuration);
+          return success({ valid: true }, 'Code verified');
+        }
+      }
+      return fail('Wrong code', HttpStatus.UNAUTHORIZED);
+    }
     const grant = await redeemChannelCode(
       targetId,
       userId,

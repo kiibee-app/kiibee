@@ -23,10 +23,6 @@ export class CheckMediaAccessGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     const userId = request.user?.userId || request.user?.id;
 
-    if (!userId) {
-      throw new UnauthorizedException('Authentication required');
-    }
-
     const mediaId =
       request.params?.id ||
       request.params?.mediaId ||
@@ -59,11 +55,32 @@ export class CheckMediaAccessGuard implements CanActivate {
         creatorId: true,
         accessType: true,
         isDeleted: true,
+        isPublished: true,
+        visibility: true,
       },
     });
 
     if (!mediaFile) {
       throw new NotFoundException('Media not found');
+    }
+
+    if (!userId) {
+      const profile = await getProfilePaymentState(
+        mediaFile.creatorId,
+        undefined,
+        request.headers.cookie,
+      );
+      if (
+        !mediaFile.isDeleted &&
+        mediaFile.isPublished &&
+        mediaFile.visibility === 'public' &&
+        profile.codeRequired &&
+        profile.hasAccess
+      ) {
+        request.mediaFile = mediaFile;
+        return true;
+      }
+      throw new UnauthorizedException('Authentication required');
     }
 
     if (String(request.user?.role || '').toLowerCase() === ROLE.ADMIN) {
