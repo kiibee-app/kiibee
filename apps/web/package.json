@@ -1,11 +1,11 @@
 {
   "name": "web",
-  "version": "0.3.3",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node init && node scripts/copy-pdf-assets.mjs && next dev",
-    "build": "node init && node scripts/copy-pdf-assets.mjs && NODE_OPTIONS=--max-old-space-size=3072 next build",
-    "start": "node init && next start",
+    "dev": "node scripts/copy-pdf-assets.mjs && next dev",
+    "build": "node scripts/copy-pdf-assets.mjs && NODE_OPTIONS=--max-old-space-size=3072 next build",
+    "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
