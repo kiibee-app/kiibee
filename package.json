@@ -2,10 +2,10 @@
   "name": "kiibee",
   "private": true,
   "scripts": {
-    "build": "node init && turbo run build",
+    "build": "turbo run build",
     "commit": "cz",
     "commitlint": "commitlint",
-    "dev": "node init && turbo run dev",
+    "dev": "turbo run dev",
     "lint": "turbo run lint",
     "prepare": "husky",
     "test": "turbo run test",

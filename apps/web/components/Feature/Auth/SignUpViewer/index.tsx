@@ -26,6 +26,7 @@ import {
   CheckboxRow,
   ConsentText,
   ContentWrap,
+  Description,
   Form,
   FormMessage,
   LoginLink,
@@ -124,6 +125,7 @@ export default function SignUpViewer({
           <Title>
             <MonoText $use="H4_Medium">{t("viewerSignup.title")}</MonoText>
           </Title>
+          <Description>{t("viewerSignup.description")}</Description>
 
           <FormProvider {...methods}>
             <Form onSubmit={handleSubmit}>

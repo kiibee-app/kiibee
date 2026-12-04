@@ -149,6 +149,7 @@ export const getSingleContentService = async (
   userId: string,
   creatorSlug?: string,
   collectionSlug?: string,
+  cookie?: string,
 ) => {
   try {
     if (!contentId) {
@@ -483,7 +484,11 @@ export const getSingleContentService = async (
 
     const isCreatorDeleted = Boolean(creator?.isDeleted);
 
-    const profile = await getProfilePaymentState(content.creatorId, userId);
+    const profile = await getProfilePaymentState(
+      content.creatorId,
+      userId,
+      cookie,
+    );
     if (isCreatorDeleted && content.creatorId !== userId)
       return fail('Creator not found', HttpStatus.NOT_FOUND);
 

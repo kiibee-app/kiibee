@@ -18,9 +18,8 @@ export function useCreatorRequestForm() {
   const form = useAuthForm({
     ...creatorRequestFormBase,
     useMutation: useCreatorRequest,
-    onSuccess: (response, { router, reset, setSuccessFeedback }) => {
-      const successMessage =
-        response.message || t("authCreator.form.submitSuccess");
+    onSuccess: (_response, { router, reset, setSuccessFeedback }) => {
+      const successMessage = t("authCreator.form.submitSuccess");
       toast.success(successMessage);
       setSuccessFeedback(successMessage);
       reset();

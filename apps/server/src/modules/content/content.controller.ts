@@ -1,3 +1,5 @@
+import { createGuestChannelCookie } from 'src/utils/guestChannelAccess';
+import type { FastifyReply } from 'fastify';
 import { UpdateContentCategoryDto } from './dto/updateContentCategory.dto';
 import { updateAdminContentCategoryService } from './services/updateAdminContentCategory.service';
 import { AdminContentAppearanceDto } from './dto/adminContentAppearance.dto';
@@ -18,6 +20,7 @@ import {
   Put,
   Patch,
   Req,
+  Res,
   UseGuards,
   Delete,
   Query,
@@ -43,10 +46,10 @@ export class ContentController {
   constructor(private readonly contentService: ContentService) {}
 
   @Get('profile-payment/:creatorId')
-  async profilePayment(@Param('creatorId') creatorId: string) {
+  async profilePayment(@Param('creatorId') creatorId: string, @Req() req: any) {
     const creator = await requirePubliclyVisibleCreator(creatorId);
     return success(
-      await getProfilePaymentState(creator.id),
+      await getProfilePaymentState(creator.id, undefined, req.headers.cookie),
       'Profile payment settings',
       200,
     );
@@ -280,6 +283,7 @@ export class ContentController {
     @Param('id') contentId: string,
     @Body() body: { code?: string },
     @Req() req: any,
+    @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     const code = body.code?.trim();
     if (!code)
@@ -292,6 +296,11 @@ export class ContentController {
       contentId,
       code,
       req.user?.userId,
+      (hash, duration) =>
+        reply.header(
+          'Set-Cookie',
+          createGuestChannelCookie(contentId, hash, duration),
+        ),
     );
   }
 
@@ -315,6 +324,7 @@ export class ContentController {
     return this.contentService.getPublicCollectionService(
       collectionId,
       req.user?.userId,
+      req.headers.cookie,
     );
   }
 
@@ -331,6 +341,7 @@ export class ContentController {
       userId,
       creatorSlug,
       collectionSlug,
+      req.headers.cookie,
     );
   }
 }

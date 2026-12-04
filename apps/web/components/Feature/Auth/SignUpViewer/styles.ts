@@ -109,9 +109,12 @@ export const LoginLink = styled(Link)`
 `;
 
 export const Description = styled.p`
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 360px;
+  margin: 0 0 0.5rem;
   color: ${({ theme }) => theme.colors.secondary.muted};
   text-align: center;
-  padding-bottom: 0;
 `;
 
 export const PrepCard = styled(Card)<{
