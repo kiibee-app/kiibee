@@ -73,7 +73,7 @@ export const PayoutWrapper = styled.div`
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 30px;
+  margin-top: 8px;
 `;
 
 export const Row = styled.div`

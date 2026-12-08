@@ -51,10 +51,11 @@ it('renders all bank fields in the Danish payout email and escapes account holde
     'Bankoplysninger',
     'Kontohaver',
     '1234',
-    '0012345678',
+    '****5678',
     'Demo Bank',
     '&lt;Demo &amp; Co&gt;',
   ])
     expect(html).toContain(value);
+  expect(html).not.toContain('0012345678');
   expect(html).not.toContain('{{');
 });

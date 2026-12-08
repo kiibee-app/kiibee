@@ -1892,7 +1892,7 @@
         "success": "Udbetalingsanmodning er indsendt.",
         "calculateError": "Kunne ikke beregne udbetaling. Prøv igen.",
         "requestError": "Kunne ikke indsende udbetalingsanmodning. Prøv igen.",
-        "missingBankAccount": "Tilføj dine bankoplysninger i din profil, før du anmoder om en udbetaling."
+        "missingBankAccount": "Tilføj dit kontonummer, kontohaverens navn og banknavn i din profil, før du anmoder om en udbetaling."
       },
       "zeroBalanceModal": {
         "title": "Ingen saldo at udbetale",
