@@ -42,6 +42,10 @@ export function payoutBankEmailVariables(
     bankName: value(bank?.bankName),
     accountHolderName: value(bank?.accountHolderName),
     registrationNumber: value(bank?.registrationNumber),
-    accountNumber: value(bank?.accountNumber),
+    accountNumber: bank?.accountNumber?.trim()
+      ? escapeHtml(
+          `****${bank.accountNumber.trim().replace(/\s/g, '').slice(-4)}`,
+        )
+      : value(null),
   };
 }
