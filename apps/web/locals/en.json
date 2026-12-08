@@ -1892,7 +1892,7 @@
         "success": "Payout request submitted successfully.",
         "calculateError": "Unable to calculate payout. Please try again.",
         "requestError": "Unable to submit payout request. Please try again.",
-        "missingBankAccount": "Add your bank account details in your profile before requesting a payout."
+        "missingBankAccount": "Add your account number, account holder name and bank name in your profile before requesting a payout."
       },
       "zeroBalanceModal": {
         "title": "No balance to pay out",

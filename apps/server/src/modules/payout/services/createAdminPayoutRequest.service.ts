@@ -159,9 +159,13 @@ export const createAdminPayoutRequestService = async (
         )
         .for('update')
         .limit(1);
-      if (!bank?.accountNumber?.trim()) {
+      if (
+        !bank?.accountNumber?.trim() ||
+        !bank.accountHolderName?.trim() ||
+        !bank.bankName?.trim()
+      ) {
         throw new HttpException(
-          'A valid bank account with an account number is required for withdrawals',
+          'A bank account number, account holder name and bank name are required for withdrawals',
           HttpStatus.BAD_REQUEST,
         );
       }

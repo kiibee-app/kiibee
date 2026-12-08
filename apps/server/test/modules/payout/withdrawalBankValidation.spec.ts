@@ -7,16 +7,14 @@ jest.mock('src/database/db', () => ({
 }));
 jest.mock('src/logger/logger', () => ({ logger: { error: jest.fn() } }));
 jest.mock('src/modules/payout/services/creatorPayoutFees', () => ({
-  calculateCreatorPayoutFees: jest
-    .fn()
-    .mockResolvedValue({
-      platformFee: 10,
-      processingFee: 5,
-      payableAmount: 185,
-      saleCount: 1,
-      purchases: 1,
-      rentals: 0,
-    }),
+  calculateCreatorPayoutFees: jest.fn().mockResolvedValue({
+    platformFee: 10,
+    processingFee: 5,
+    payableAmount: 185,
+    saleCount: 1,
+    purchases: 1,
+    rentals: 0,
+  }),
 }));
 
 function query(rows: unknown[]) {
@@ -46,7 +44,7 @@ describe('withdrawal destination', () => {
     await expect(
       payoutRequestCalculationService('creator', 200, 'unknown'),
     ).rejects.toThrow(
-      'A valid bank account with an account number is required for withdrawals',
+      'A bank account number, account holder name and bank name are required for withdrawals',
     );
     expect(insert).not.toHaveBeenCalled();
   });
@@ -60,7 +58,7 @@ describe('withdrawal destination', () => {
     await expect(
       createAdminPayoutRequestService('creator', 'unknown', 200, false),
     ).rejects.toThrow(
-      'A valid bank account with an account number is required for withdrawals',
+      'A bank account number, account holder name and bank name are required for withdrawals',
     );
     expect(insert).not.toHaveBeenCalled();
   });
@@ -89,5 +87,53 @@ describe('withdrawal destination', () => {
     await payoutRequestCalculationService('creator', 200, 'bank');
     expect(JSON.parse(values.mock.calls[0][0].bankAccountInfo)).toEqual(bank);
     expect(values).toHaveBeenCalledTimes(2);
+  });
+  it('rejects a bank account without an account holder name', async () => {
+    jest.mocked(db.transaction).mockImplementation(async (fn: any) =>
+      fn({
+        select: () =>
+          query([{ accountNumber: '12345678', accountHolderName: '  ' }]),
+        insert,
+      }),
+    );
+    jest
+      .mocked(db.select)
+      .mockReturnValueOnce(query([]))
+      .mockReturnValueOnce(query([{ planId: 'plan' }]))
+      .mockReturnValueOnce(query([{ price: 0 }]));
+    await expect(
+      payoutRequestCalculationService('creator', 200, 'bank'),
+    ).rejects.toThrow(
+      'A bank account number, account holder name and bank name are required for withdrawals',
+    );
+    expect(insert).not.toHaveBeenCalled();
+  });
+  it('rejects a bank account without a bank name', async () => {
+    jest
+      .mocked(db.transaction)
+      .mockImplementation(async (fn: any) =>
+        fn({
+          select: () =>
+            query([
+              {
+                accountNumber: '12345678',
+                accountHolderName: 'Creator',
+                bankName: ' ',
+              },
+            ]),
+          insert,
+        }),
+      );
+    jest
+      .mocked(db.select)
+      .mockReturnValueOnce(query([]))
+      .mockReturnValueOnce(query([{ planId: 'plan' }]))
+      .mockReturnValueOnce(query([{ price: 0 }]));
+    await expect(
+      payoutRequestCalculationService('creator', 200, 'bank'),
+    ).rejects.toThrow(
+      'A bank account number, account holder name and bank name are required for withdrawals',
+    );
+    expect(insert).not.toHaveBeenCalled();
   });
 });

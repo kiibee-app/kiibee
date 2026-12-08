@@ -48,7 +48,10 @@ export default function PayoutDetailsModal({ open, onClose }: Props) {
 
   const paymentOptions = useMemo(
     () =>
-      bankAccount?.id && bankAccount.accountNumber?.trim()
+      bankAccount?.id &&
+      bankAccount.accountNumber?.trim() &&
+      bankAccount.accountHolderName?.trim() &&
+      bankAccount.bankName?.trim()
         ? [
             {
               value: bankAccount.id,
