@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import { db } from 'src/database/db';
 import {
+  creatorBankAccounts,
   creatorPayoutRequests,
   creatorPayouts,
   creatorPlans,
@@ -142,9 +143,36 @@ export const createAdminPayoutRequestService = async (
     };
 
     await db.transaction(async (trx) => {
+      const [bank] = await trx
+        .select({
+          bankName: creatorBankAccounts.bankName,
+          accountHolderName: creatorBankAccounts.accountHolderName,
+          registrationNumber: creatorBankAccounts.registrationNumber,
+          accountNumber: creatorBankAccounts.accountNumber,
+        })
+        .from(creatorBankAccounts)
+        .where(
+          and(
+            eq(creatorBankAccounts.id, paymentMethodId),
+            eq(creatorBankAccounts.creatorId, creatorId),
+          ),
+        )
+        .for('update')
+        .limit(1);
+      if (
+        !bank?.accountNumber?.trim() ||
+        !bank.accountHolderName?.trim() ||
+        !bank.bankName?.trim()
+      ) {
+        throw new HttpException(
+          'A bank account number, account holder name and bank name are required for withdrawals',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
       await trx.insert(creatorPayouts).values({
         id: payoutId,
         creatorId,
+        bankAccountInfo: JSON.stringify(bank),
         rawAmount: requestedAmount.toString(),
         amount: payableAmount.toString(),
         currency: wallet.currency ?? 'DKK',

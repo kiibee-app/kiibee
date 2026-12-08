@@ -21,7 +21,6 @@ import { usePayoutRequest } from "@/hooks/usePayoutRequest";
 import { useApiErrorMessage } from "@/lib/http/useApiErrorMessage";
 import { API, useGetAPI } from "@/lib/http/api";
 import type { GetCreatorProfileResponse } from "@/hooks/auth/creatorProfileApi";
-import { useCreatorPaymentMethods } from "@/hooks/useCreatorPaymentMethods";
 
 type Props = {
   open: boolean;
@@ -33,8 +32,6 @@ export default function PayoutDetailsModal({ open, onClose }: Props) {
   const { getErrorMessage } = useApiErrorMessage();
   const { calculation, isLoading, isError, error } = usePayoutCalculate(open);
   const { requestPayout, isPending } = usePayoutRequest();
-  const { paymentMethods, isLoading: isPaymentMethodsLoading } =
-    useCreatorPaymentMethods();
 
   const profileQuery = useGetAPI<GetCreatorProfileResponse>(
     API.auth.creatorProfile,
@@ -46,39 +43,31 @@ export default function PayoutDetailsModal({ open, onClose }: Props) {
   );
 
   const bankAccount = profileQuery.data?.data?.bankAccount;
-  const isProfileLoading =
-    profileQuery.isLoading ||
-    profileQuery.isFetching ||
-    isPaymentMethodsLoading;
+  const isProfileLoading = profileQuery.isLoading || profileQuery.isFetching;
   const isBusy = isLoading || isProfileLoading;
 
-  const paymentOptions = useMemo(() => {
-    const options: { value: string; label: string }[] = [];
-    if (bankAccount?.id) {
-      options.push({
-        value: bankAccount.id,
-        label: t("settings.payoutMethods.bankAccountLabel", "Bank Account"),
-      });
-    }
-    paymentMethods.forEach((pm) => {
-      if (!pm.paymentMethodId) return;
-
-      options.push({
-        value: pm.paymentMethodId,
-        label: `${pm.brand} ${pm.label}`,
-      });
-    });
-    return options;
-  }, [bankAccount, paymentMethods, t]);
+  const paymentOptions = useMemo(
+    () =>
+      bankAccount?.id &&
+      bankAccount.accountNumber?.trim() &&
+      bankAccount.accountHolderName?.trim() &&
+      bankAccount.bankName?.trim()
+        ? [
+            {
+              value: bankAccount.id,
+              label: t(
+                "settings.payoutMethods.bankAccountLabel",
+                "Bank Account",
+              ),
+            },
+          ]
+        : [],
+    [bankAccount, t],
+  );
 
   const [selectedMethodId, setSelectedMethodId] = useState<string>("");
 
-  const defaultMethodId = useMemo(() => {
-    const defaultPaymentMethod = paymentMethods.find((p) => p.isDefault);
-    return (
-      defaultPaymentMethod?.paymentMethodId ?? paymentOptions[0]?.value ?? ""
-    );
-  }, [paymentMethods, paymentOptions]);
+  const defaultMethodId = paymentOptions[0]?.value ?? "";
 
   const selectedOptionExists = paymentOptions.some(
     (option) => option.value === selectedMethodId,

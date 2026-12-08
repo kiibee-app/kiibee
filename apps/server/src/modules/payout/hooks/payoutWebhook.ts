@@ -91,7 +91,7 @@ export const handlePayoutWebhookService = async (payload: any) => {
             creditNo: transaction.creditNo ?? payout.creditNo,
             cardNo,
             bankAccountInfo:
-              transaction.bankAccountInfo ?? payout.bankAccountInfo,
+              payout.bankAccountInfo ?? transaction.bankAccountInfo,
             payoutDate,
             updatedAt: new Date(),
           })
