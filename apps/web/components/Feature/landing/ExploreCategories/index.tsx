@@ -111,7 +111,7 @@ export default function ExploreCategories() {
           </MonoText>
           {isError && (
             <BrowseAllButton onClick={() => void refetch()}>
-              {t("common.retry")}
+              {t("contentPageError.retry")}
             </BrowseAllButton>
           )}
         </div>

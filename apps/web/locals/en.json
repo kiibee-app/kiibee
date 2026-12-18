@@ -700,6 +700,8 @@
     }
   },
   "exploreCategories": {
+    "loadError": "Content could not be loaded. Please try again.",
+    "empty": "No content is available right now.",
     "title": "Top categories to get you started",
     "subtitle": "Browse through the platform and buy or rent easily with just a few clicks. You can watch whenever or wherever.",
     "browseAll": "Browse all",

@@ -700,6 +700,8 @@
     }
   },
   "exploreCategories": {
+    "loadError": "Indholdet kunne ikke indlæses. Prøv igen.",
+    "empty": "Der er intet indhold tilgængeligt lige nu.",
     "title": "Top kategorier til at komme i gang",
     "subtitle": "Gennemse platformen og køb eller lej nemt med blot et par klik. Du kan se med når som helst og hvor som helst.",
     "browseAll": "Gennemse alle",

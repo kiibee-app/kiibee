@@ -46,6 +46,8 @@ export function useCreatorsGsap({
         return;
       }
 
+      section.setAttribute("data-creator-entering", "");
+
       const images = cardElements
         .map((card) => card.querySelector<HTMLElement>("img"))
         .filter((img): img is HTMLElement => Boolean(img));
@@ -63,6 +65,9 @@ export function useCreatorsGsap({
 
       gsap
         .timeline({
+          onComplete: () => {
+            section.removeAttribute("data-creator-entering");
+          },
           scrollTrigger: {
             trigger: section,
             start: "top 80%",
@@ -133,6 +138,9 @@ export function useCreatorsGsap({
       }
     }, section);
 
-    return () => ctx.revert();
+    return () => {
+      ctx.revert();
+      section.removeAttribute("data-creator-entering");
+    };
   }, [sectionRef, cardRefs]);
 }
