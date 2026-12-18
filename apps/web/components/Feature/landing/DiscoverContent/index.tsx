@@ -37,12 +37,11 @@ export default function DiscoverContent() {
   const user = useStoredLoginUser();
   const isLoggedIn = !!user;
 
-  const { data: recentData, isLoading } = useGetAPI<RecentContentResponse>(
+  const { data: recentData } = useGetAPI<RecentContentResponse>(
     API.feed.recent,
   );
 
-  const { items: visibleItems, isLoading: visibilityLoading } =
-    useChannelVisibleItems(recentData?.data);
+  const { items: visibleItems } = useChannelVisibleItems(recentData?.data);
   const nonWebItems =
     visibleItems.filter(
       (item) => resolveMediaType(item.contentType) !== MEDIA_TYPE.WEB,
@@ -52,7 +51,7 @@ export default function DiscoverContent() {
     DISCOVER_CONTENT_LIMIT,
   ).map((item) => mapFeedItemToDiscoverItem(item, t));
 
-  if (isLoading || visibilityLoading || items.length === 0) {
+  if (items.length === 0) {
     return null;
   }
 
