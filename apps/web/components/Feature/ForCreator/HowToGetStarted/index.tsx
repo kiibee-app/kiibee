@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { CREATORS } from "@/utils/translationKeys";
 import { creatorOnboardingSteps } from "@/utils/steps";
 import { EVENT_SCROLL, EVENT_RESIZE } from "@/utils/Constants";
+import breakpoints from "@repo/ui/breakpoints";
 import { DA } from "@/utils/common";
 import { normalizeAppLanguage } from "@/utils/language";
 import {
@@ -40,6 +41,7 @@ export default function HowToGetStarted() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [stepMinHeight, setStepMinHeight] = useState(0);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const stickyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -59,9 +61,15 @@ export default function HowToGetStarted() {
   }, []);
 
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const desktop = window.matchMedia(`(min-width: ${breakpoints.tablet})`);
+    let inView = false;
     let frame = 0;
 
     const updateActive = () => {
+      frame = 0;
+      if (!inView || !desktop.matches) return;
       const stickyBox = stickyRef.current?.getBoundingClientRect();
       const imageMid = stickyBox
         ? stickyBox.top + stickyBox.height / 2
@@ -85,16 +93,24 @@ export default function HowToGetStarted() {
     };
 
     const onScroll = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(updateActive);
+      if (!frame && inView && desktop.matches) {
+        frame = requestAnimationFrame(updateActive);
+      }
     };
 
-    updateActive();
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = Boolean(entry?.isIntersecting);
+      if (inView) onScroll();
+    });
+    observer.observe(container);
+    desktop.addEventListener("change", onScroll);
     window.addEventListener(EVENT_SCROLL, onScroll, { passive: true });
     window.addEventListener(EVENT_RESIZE, onScroll);
 
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
+      desktop.removeEventListener("change", onScroll);
       window.removeEventListener(EVENT_SCROLL, onScroll);
       window.removeEventListener(EVENT_RESIZE, onScroll);
     };
@@ -110,7 +126,7 @@ export default function HowToGetStarted() {
         <Title>{t(CREATORS.howToGetStarted.title)}</Title>
       </HeaderWrapper>
 
-      <Container>
+      <Container ref={containerRef}>
         <ImageContainer>
           <StickyImageWrapper ref={stickyRef}>
             {creatorOnboardingSteps.map((step, index) => {

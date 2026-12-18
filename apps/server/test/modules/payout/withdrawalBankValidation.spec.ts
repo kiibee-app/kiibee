@@ -109,21 +109,19 @@ describe('withdrawal destination', () => {
     expect(insert).not.toHaveBeenCalled();
   });
   it('rejects a bank account without a bank name', async () => {
-    jest
-      .mocked(db.transaction)
-      .mockImplementation(async (fn: any) =>
-        fn({
-          select: () =>
-            query([
-              {
-                accountNumber: '12345678',
-                accountHolderName: 'Creator',
-                bankName: ' ',
-              },
-            ]),
-          insert,
-        }),
-      );
+    jest.mocked(db.transaction).mockImplementation(async (fn: any) =>
+      fn({
+        select: () =>
+          query([
+            {
+              accountNumber: '12345678',
+              accountHolderName: 'Creator',
+              bankName: ' ',
+            },
+          ]),
+        insert,
+      }),
+    );
     jest
       .mocked(db.select)
       .mockReturnValueOnce(query([]))

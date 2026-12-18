@@ -746,6 +746,7 @@ export default function SingleCollectionDetail({
           accessGate={
             <AccessGate
               type={gateType}
+              allowGuestCode={creatorGateType === TYPE_CODE}
               accessBoxText={creatorGateType ? creatorAccessBoxText : undefined}
               paymentOptions={creatorPaymentOptions}
               variant={VARIANT_CONTENT}

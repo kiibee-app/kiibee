@@ -1,5 +1,7 @@
 "use client";
 
+import { useChannelCodeVisit } from "./useChannelCodeVisit";
+import { rememberChannelCodeVisit } from "@/utils/channelCodeVisit";
 import { useChannelOwnerAccess } from "@/hooks/useChannelOwnerAccess";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -108,8 +110,11 @@ export function useCreatorAccessGate(customCreatorId?: string | null): {
       : false;
   const isOwnPublicChannel =
     isPublicView && currentUserId === canonicalCreatorId;
+  const ownerCodeVisit = useChannelCodeVisit(canonicalCreatorId, currentUserId);
   const hasProfileCodeAccess = Boolean(
-    paymentState?.codeRequired && paymentState.hasAccess,
+    paymentState?.codeRequired &&
+    paymentState.hasAccess &&
+    (!isOwnPublicChannel || ownerCodeVisit),
   );
   const isUnlocked = paymentState?.codeRequired
     ? hasProfileCodeAccess ||
@@ -199,6 +204,8 @@ export function useCreatorAccessGate(customCreatorId?: string | null): {
 
     await request;
     if (finalGateType === TYPE_CODE) {
+      if (isOwnPublicChannel)
+        rememberChannelCodeVisit(canonicalCreatorId, currentUserId);
       await queryClient.invalidateQueries({
         queryKey: ["profile-payment", canonicalCreatorId],
       });

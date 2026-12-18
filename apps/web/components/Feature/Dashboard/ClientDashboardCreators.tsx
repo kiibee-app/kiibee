@@ -1,11 +1,6 @@
 "use client";
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import CardIcon from "@/assets/icons/CardIcon";
 import { useSidebarExpanded } from "@/hooks/useSidebarExpanded";
@@ -90,19 +85,18 @@ export default function ClientDashboardCreators() {
   const { logout } = useLogout();
   const { getRole, getUser } = useAuthSession();
   const { isReady } = useRequireAuthSession();
-  const { data: creatorPlanResponse } =
-    useGetAPI<{
-      data?: {
-        name: string;
-        isPaidPlan: boolean;
-        manuallyPaid?: boolean;
-        subscriptionUpgradeRequired?: boolean;
-      }[];
-    }>(API.subscription.creatorPlan, undefined, {
-      ...FRESH_QUERY_OPTIONS,
-      enabled: isReady && getRole() === ROLE_CREATOR,
-      refetchInterval: 30_000,
-    });
+  const { data: creatorPlanResponse } = useGetAPI<{
+    data?: {
+      name: string;
+      isPaidPlan: boolean;
+      manuallyPaid?: boolean;
+      subscriptionUpgradeRequired?: boolean;
+    }[];
+  }>(API.subscription.creatorPlan, undefined, {
+    ...FRESH_QUERY_OPTIONS,
+    enabled: isReady && getRole() === ROLE_CREATOR,
+    refetchInterval: 30_000,
+  });
   const creatorPlan = creatorPlanResponse?.data?.[0];
   const upgradeRequired = creatorPlan?.subscriptionUpgradeRequired === true;
   const assignedPaidPlan = creatorPlan?.isPaidPlan ? creatorPlan : undefined;

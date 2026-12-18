@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import Image from "@/components/UI/SafeImage";
 import GenericButton from "@/components/UI/GenericButton";
 import { VARIANT, SIZE } from "@/utils/Constants";
 import { media } from "@repo/ui/breakpoints";
@@ -20,6 +21,11 @@ export const Section = styled.section`
   [data-creator-card] {
     opacity: 0;
     visibility: hidden;
+  }
+
+  /* GSAP drives the entrance zoom; CSS resumes hover afterwards. */
+  &[data-creator-entering] img {
+    transition: none;
   }
 
   ${media.tablet} {
@@ -124,13 +130,11 @@ export const Card = styled.div<CardProps>`
   overflow: hidden;
   cursor: pointer;
   touch-action: manipulation;
-  will-change: height, transform;
   transform: translateZ(0);
   backface-visibility: hidden;
   box-shadow: ${({ theme }) => theme.shadows.sm};
   transition:
     height 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   background: ${({ theme }) => theme.colors.primary.BLACK};
 
@@ -171,7 +175,7 @@ export const Card = styled.div<CardProps>`
   }
 `;
 
-export const CardImage = styled.img`
+export const CardImage = styled(Image)`
   position: absolute;
   top: 0;
   left: 0;
@@ -183,7 +187,6 @@ export const CardImage = styled.img`
   pointer-events: none;
   user-select: none;
   transform: translateZ(0);
-  will-change: transform;
   transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 
   ${media.tablet} {

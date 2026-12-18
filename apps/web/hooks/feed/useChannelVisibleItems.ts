@@ -22,11 +22,14 @@ export function useChannelVisibleItems<T extends { creatorId?: string }>(
 ) {
   const items = input ?? EMPTY;
   const user = useStoredLoginUser();
-  const { data, isLoading: creatorsLoading } = useGetAPI<{ data?: Creator[] }>(
-    API.creators.list,
-    undefined,
-    { enabled: items.length > 0 },
-  );
+  const {
+    data,
+    isLoading: creatorsLoading,
+    isError: creatorsError,
+    refetch: refetchCreators,
+  } = useGetAPI<{ data?: Creator[] }>(API.creators.list, undefined, {
+    enabled: items.length > 0,
+  });
   const creators = useMemo(
     () => new Map((data?.data ?? []).map((creator) => [creator.id, creator])),
     [data],
@@ -68,6 +71,8 @@ export function useChannelVisibleItems<T extends { creatorId?: string }>(
         return Boolean(state && (!state.required || state.hasAccess));
       }),
       loading: results.some((result) => result.isLoading),
+      isError: results.some((result) => result.isError),
+      refetch: () => Promise.all(results.map((result) => result.refetch())),
     }),
   });
   const visibleItems = useMemo(() => {
@@ -91,5 +96,7 @@ export function useChannelVisibleItems<T extends { creatorId?: string }>(
   return {
     items: visibleItems,
     isLoading: creatorsLoading || visibility.loading,
+    isError: creatorsError || visibility.isError,
+    refetch: () => Promise.all([refetchCreators(), visibility.refetch()]),
   };
 }
