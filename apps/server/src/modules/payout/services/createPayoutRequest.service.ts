@@ -13,7 +13,9 @@ import {
 import { logger } from 'src/logger/logger';
 import { STATUS } from 'src/utils/constant';
 import { MIN_PAYOUT_AMOUNT } from 'src/utils/fees';
+import { runInBackground } from 'src/utils/backgroundTask';
 import { fail, success } from 'src/utils/sendResponse';
+import { notifyAdminPayoutRequest } from './notifyAdminPayoutRequest.service';
 
 export const payoutRequestCalculationService = async (
   creatorId: string,
@@ -184,6 +186,10 @@ export const payoutRequestCalculationService = async (
         currency: 'DKK',
         status: STATUS.PENDING,
       });
+    });
+
+    runInBackground(notifyAdminPayoutRequest(payoutId), {
+      name: `Payout request notification ${payoutRequestId}`,
     });
 
     return success(
