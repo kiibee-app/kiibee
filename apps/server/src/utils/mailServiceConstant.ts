@@ -1,4 +1,5 @@
 export const templateName = {
+  PAYOUT_REQUESTED_ADMIN: 'payoutRequestedAdmin',
   CREATOR_ACCOUNT_CLOSED: 'creatorAccountClosed',
   APPROVED_CREATOR: 'approvedCreator',
   APPROVED_CREATOR_DELETION: 'approvedCreatorDeletion',
@@ -24,6 +25,7 @@ export const templateName = {
 };
 
 export const mailSubject = {
+  PAYOUT_REQUESTED_ADMIN: 'Ny udbetalingsanmodning – Kiibee',
   CREATOR_ACCOUNT_CLOSED: 'Din KiiBee-konto er lukket',
   APPROVED_CREATOR: 'Din Kiibee-udgiveransøgning er godkendt 🎉',
   APPROVED_CREATOR_DELETION: 'Din Kiibee-konto er slettet',
