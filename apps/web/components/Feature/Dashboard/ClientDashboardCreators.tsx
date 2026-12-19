@@ -1,12 +1,6 @@
 "use client";
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import CardIcon from "@/assets/icons/CardIcon";
 import { useSidebarExpanded } from "@/hooks/useSidebarExpanded";
@@ -32,15 +26,12 @@ import { GenericModal } from "@/components/UI/Modals";
 import { MonoText } from "@/components/UI/Monotext";
 import { useTranslation } from "react-i18next";
 import UsersContent from "../Users/UsersContent";
-import { toast } from "react-toastify";
 import { useLogout } from "@/hooks/auth/useLogout";
 import { useAuthSession } from "@/hooks/auth/useAuthSession";
 import { useProfileSync } from "@/hooks/auth/useProfileSync";
-import { useCreatorPaymentInfo } from "@/hooks/useCreatorPaymentInfo";
 import { CreatorChannelLayoutProvider } from "@/hooks/useCreatorChannelLayout";
 import { useRequireAuthSession } from "@/hooks/auth/useRequireAuthSession";
 import { sanitizeDashboardQueryParams } from "@/utils/dashboardQueryParams";
-import { requestCreatorPaymentInfoFocus } from "@/utils/creatorPaymentInfoFocus";
 import { useGetAPI } from "@/lib/http/api/getApi";
 import { API } from "@/lib/http/api/endpoints";
 import { FRESH_QUERY_OPTIONS } from "@/utils/common";
@@ -80,8 +71,6 @@ const ROUTABLE_DASHBOARD_VIEWS = new Set<string>([
   CREATORS_LABELS.PROFILE,
 ]);
 
-const ADD_PAYMENT_TOAST_ID = "creator-add-payment-info";
-
 export default function ClientDashboardCreators() {
   const { t } = useTranslation();
   const language = useAppLanguage();
@@ -95,35 +84,23 @@ export default function ClientDashboardCreators() {
   const searchParams = useSearchParams();
   const { logout } = useLogout();
   const { getRole, getUser } = useAuthSession();
-  const { hasPaymentInfo, isLoading: isPaymentInfoLoading } =
-    useCreatorPaymentInfo();
   const { isReady } = useRequireAuthSession();
-  const { data: creatorPlanResponse, isLoading: isCreatorPlanLoading } =
-    useGetAPI<{
-      data?: {
-        name: string;
-        isPaidPlan: boolean;
-        manuallyPaid?: boolean;
-        subscriptionUpgradeRequired?: boolean;
-      }[];
-    }>(API.subscription.creatorPlan, undefined, {
-      ...FRESH_QUERY_OPTIONS,
-      enabled: isReady && getRole() === ROLE_CREATOR,
-      refetchInterval: 30_000,
-    });
+  const { data: creatorPlanResponse } = useGetAPI<{
+    data?: {
+      name: string;
+      isPaidPlan: boolean;
+      manuallyPaid?: boolean;
+      subscriptionUpgradeRequired?: boolean;
+    }[];
+  }>(API.subscription.creatorPlan, undefined, {
+    ...FRESH_QUERY_OPTIONS,
+    enabled: isReady && getRole() === ROLE_CREATOR,
+    refetchInterval: 30_000,
+  });
   const creatorPlan = creatorPlanResponse?.data?.[0];
   const upgradeRequired = creatorPlan?.subscriptionUpgradeRequired === true;
   const assignedPaidPlan = creatorPlan?.isPaidPlan ? creatorPlan : undefined;
   useProfileSync();
-  const hasLockedToPaymentInfoRef = useRef(false);
-
-  const warnAddPaymentInfo = useCallback(() => {
-    toast.warning(t("errors.addPaymentMethod"), {
-      toastId: ADD_PAYMENT_TOAST_ID,
-    });
-    requestCreatorPaymentInfoFocus();
-  }, [t]);
-
   const handleLogoutClick = useCallback(() => {
     const email = (getUser() as { email?: string })?.email || "";
     setLogoutEmail(email);
@@ -181,66 +158,11 @@ export default function ClientDashboardCreators() {
     );
   }, [pathname, router, searchParams, view, language]);
 
-  const isCreatorMissingPaymentInfo =
-    getRole() === ROLE_CREATOR &&
-    !isPaymentInfoLoading &&
-    !isCreatorPlanLoading &&
-    !hasPaymentInfo &&
-    !creatorPlan?.manuallyPaid;
-
-  const redirectToPaymentInfo = useCallback(() => {
-    const params = toCanonicalSearchParams(searchParams?.toString() ?? "");
-    params.set(VIEW, CREATORS_LABELS.PROFILE);
-    sanitizeDashboardQueryParams(params, CREATORS_LABELS.PROFILE);
-    router.replace(
-      `${pathname}${formatSearch(localizeSearchParams(params, language))}`,
-      { scroll: false },
-    );
-  }, [pathname, router, searchParams, language]);
-
-  useEffect(() => {
-    if (!isCreatorMissingPaymentInfo) {
-      hasLockedToPaymentInfoRef.current = false;
-      return;
-    }
-
-    const currentView = getCanonicalParam(searchParams ?? undefined, VIEW);
-    const onPaymentInfo = currentView === CREATORS_LABELS.PROFILE;
-
-    if (onPaymentInfo) {
-      hasLockedToPaymentInfoRef.current = true;
-      return;
-    }
-
-    // After the first lock, any attempt to leave should warn.
-    if (hasLockedToPaymentInfoRef.current) {
-      warnAddPaymentInfo();
-    }
-
-    redirectToPaymentInfo();
-  }, [
-    isCreatorMissingPaymentInfo,
-    searchParams,
-    redirectToPaymentInfo,
-    warnAddPaymentInfo,
-  ]);
-
   const handleSelect = useCallback(
     (label: string) => {
-      if (isCreatorMissingPaymentInfo) {
-        warnAddPaymentInfo();
-        redirectToPaymentInfo();
-        return;
-      }
       router.push(getHrefForView(label), { scroll: false });
     },
-    [
-      getHrefForView,
-      router,
-      isCreatorMissingPaymentInfo,
-      redirectToPaymentInfo,
-      warnAddPaymentInfo,
-    ],
+    [getHrefForView, router],
   );
 
   const previewContentId = getCanonicalParam(

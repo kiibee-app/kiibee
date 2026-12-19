@@ -49,6 +49,7 @@ export default function CreatorBrowseGate({
         {gate.gateType && (
           <AccessGate
             type={gate.gateType}
+            allowGuestCode
             accessBoxText={gate.accessBoxText}
             paymentOptions={gate.paymentOptions}
             variant="content"

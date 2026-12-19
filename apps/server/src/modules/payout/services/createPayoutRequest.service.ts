@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import { db } from 'src/database/db';
 import {
+  creatorBankAccounts,
   creatorPayoutRequests,
   creatorPayouts,
   creatorPlans,
@@ -12,7 +13,9 @@ import {
 import { logger } from 'src/logger/logger';
 import { STATUS } from 'src/utils/constant';
 import { MIN_PAYOUT_AMOUNT } from 'src/utils/fees';
+import { runInBackground } from 'src/utils/backgroundTask';
 import { fail, success } from 'src/utils/sendResponse';
+import { notifyAdminPayoutRequest } from './notifyAdminPayoutRequest.service';
 
 export const payoutRequestCalculationService = async (
   creatorId: string,
@@ -106,6 +109,32 @@ export const payoutRequestCalculationService = async (
     const payoutRequestId = randomUUID();
 
     await db.transaction(async (trx) => {
+      const [bank] = await trx
+        .select({
+          bankName: creatorBankAccounts.bankName,
+          accountHolderName: creatorBankAccounts.accountHolderName,
+          registrationNumber: creatorBankAccounts.registrationNumber,
+          accountNumber: creatorBankAccounts.accountNumber,
+        })
+        .from(creatorBankAccounts)
+        .where(
+          and(
+            eq(creatorBankAccounts.id, paymentMethodId),
+            eq(creatorBankAccounts.creatorId, creatorId),
+          ),
+        )
+        .for('update')
+        .limit(1);
+      if (
+        !bank?.accountNumber?.trim() ||
+        !bank.accountHolderName?.trim() ||
+        !bank.bankName?.trim()
+      ) {
+        throw new HttpException(
+          'A bank account number, account holder name and bank name are required for withdrawals',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
       const [pendingRequest] = await trx
         .select({
           id: creatorPayoutRequests.id,
@@ -129,6 +158,7 @@ export const payoutRequestCalculationService = async (
       await trx.insert(creatorPayouts).values({
         id: payoutId,
         creatorId,
+        bankAccountInfo: JSON.stringify(bank),
         rawAmount: amount.toString(),
         amount: payableAmount.toString(),
         currency: 'DKK',
@@ -156,6 +186,10 @@ export const payoutRequestCalculationService = async (
         currency: 'DKK',
         status: STATUS.PENDING,
       });
+    });
+
+    runInBackground(notifyAdminPayoutRequest(payoutId), {
+      name: `Payout request notification ${payoutRequestId}`,
     });
 
     return success(

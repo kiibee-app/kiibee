@@ -118,6 +118,9 @@ export default function CreatorsSection() {
                 <CardImage
                   src={resolveImageUrl(card.image)}
                   alt={card.alt}
+                  width={230}
+                  height={300}
+                  sizes="(max-width: 768px) 148px, 230px"
                   draggable={false}
                   decoding="async"
                   loading="eager"

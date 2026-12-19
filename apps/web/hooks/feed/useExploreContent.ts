@@ -223,8 +223,12 @@ function useExploreTutorialSection(
 ) {
   const { t } = useTranslation();
   const query = useExploreFeed(params);
-  const { items: visibleItems, isLoading: visibilityLoading } =
-    useChannelVisibleItems(query.data?.data?.[section]);
+  const {
+    items: visibleItems,
+    isLoading: visibilityLoading,
+    isError: visibilityError,
+    refetch: refetchVisibility,
+  } = useChannelVisibleItems(query.data?.data?.[section]);
 
   const tutorials = useMemo((): TutorialVideo[] => {
     const items = visibleItems;
@@ -238,15 +242,16 @@ function useExploreTutorialSection(
     return dedupeFeedContentItems(items).map((item) =>
       feedContentToTutorial(item, freeLabel, { labels: getPricingLabels(t) }),
     );
-  }, [query.data, visibleItems, section, t]);
+  }, [query.data, visibleItems, t]);
 
   const isLoading = query.isPending || visibilityLoading;
 
   return {
     tutorials,
     isLoading,
-    isError: query.isError,
+    isError: query.isError || visibilityError,
     isFetching: query.isFetching,
+    refetch: () => Promise.all([query.refetch(), refetchVisibility()]),
   };
 }
 

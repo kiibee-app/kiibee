@@ -186,7 +186,13 @@ export default function CollectionItemCard({
 
     const isLoggedIn = Boolean(user && user.id);
 
-    if (button.requiresAuth && !isLoggedIn && !isWebContent) {
+    if (
+      button.requiresAuth &&
+      !isLoggedIn &&
+      !isWebContent &&
+      !hasAccess &&
+      !video.isFree
+    ) {
       const isPurchaseOrRent =
         isBuyActionLabel(button.label) || isRentActionLabel(button.label);
       if (isPurchaseOrRent) {

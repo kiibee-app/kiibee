@@ -20,7 +20,11 @@ export function createGuestChannelCookie(
     process.env.JWT_ACCESS_SECRET!,
     seconds ? { expiresIn: seconds } : {},
   );
-  return `${cookieName(creatorId)}=${token}; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}${seconds ? `; Max-Age=${seconds}` : ''}`;
+  const cookiePolicy =
+    process.env.NODE_ENV === 'production'
+      ? 'SameSite=None; Secure'
+      : 'SameSite=Lax';
+  return `${cookieName(creatorId)}=${token}; Path=/; HttpOnly; ${cookiePolicy}${seconds ? `; Max-Age=${seconds}` : ''}`;
 }
 
 export function hasGuestChannelAccess(
