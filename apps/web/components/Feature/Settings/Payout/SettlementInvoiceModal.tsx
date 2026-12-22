@@ -107,7 +107,7 @@ export default function SettlementInvoiceModal(props: Props) {
               {props.row.processingFee && !props.row.feeCalculationError && (
                 <InvoiceInfo>
                   <InvoiceLabel>
-                    {t("settings.payout.modal.acquirerFee", "Acquirer fee")}{" "}
+                    {t("settings.payout.modal.acquirerFee", "Acquirer fees")}{" "}
                     {props.row.processingFeePercentage != null
                       ? `(${props.row.processingFeePercentage * 100}%)`
                       : ""}
