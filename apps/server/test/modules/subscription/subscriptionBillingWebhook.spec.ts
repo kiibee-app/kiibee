@@ -196,4 +196,141 @@ describe('subscription payment billing status', () => {
       }
     },
   );
+
+  it('renews via agreementId fallback when reference and customerId are missing', async () => {
+    jest
+      .mocked(db.query.subscriptionPaymentsHistory.findFirst)
+      .mockResolvedValue(undefined);
+    jest.mocked(db.query.subscriptions.findFirst).mockResolvedValue({
+      id: 'sub',
+      creatorId: 'creator',
+      planId: 'plan-uuid',
+      agreementId: 'agreement-1',
+      billingPeriod: '3 months',
+    } as never);
+    jest.mocked(capturePayment).mockResolvedValue({ success: true } as never);
+    jest
+      .mocked(db.query.userCardInfo.findFirst)
+      .mockResolvedValue({ id: 'card' } as never);
+
+    const rows = (value: unknown[]) => ({
+      from: () => ({
+        where: () => ({
+          limit: async () => value,
+          for: async () => value,
+          orderBy: () => ({ limit: async () => value }),
+        }),
+      }),
+    });
+    jest
+      .mocked(db.select)
+      .mockReturnValueOnce(rows([]) as never)
+      .mockReturnValueOnce(
+        rows([
+          { id: 'plan-uuid', price: 149, billingCycle: 'monthly' },
+        ]) as never,
+      )
+      .mockReturnValueOnce(rows([]) as never);
+
+    const updateSubSet = jest
+      .fn()
+      .mockReturnValue({ where: async () => undefined });
+    const insertHistory = jest.fn().mockResolvedValue(undefined);
+    const tx = {
+      select: jest.fn().mockReturnValue(rows([{ id: 'creator' }])),
+      query: {
+        subscriptionPaymentsHistory: { findFirst: async () => undefined },
+        subscriptions: { findFirst: async () => ({ id: 'sub' }) },
+      },
+      update: () => ({ set: updateSubSet }),
+      insert: () => ({ values: insertHistory }),
+    };
+    jest
+      .mocked(db.transaction)
+      .mockImplementation(async (callback) => callback(tx as never));
+
+    await handleSubscriptionPayment({
+      data: {
+        subscription: { id: 'agreement-1' },
+        transaction: {
+          id: 'tx-renew',
+          reference: 'epay-renewal-ref',
+          amount: 18625,
+          currency: 'DKK',
+          state: 'SUCCESS',
+        },
+      },
+    });
+
+    expect(capturePayment).toHaveBeenCalledWith({
+      transactionId: 'tx-renew',
+      amount: 18625,
+      idempotencyKey: 'capture-tx-renew',
+    });
+    expect(updateSubSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        planId: 'plan-uuid',
+        creatorId: 'creator',
+        agreementId: 'agreement-1',
+        billingPeriod: '3 months',
+      }),
+    );
+    expect(insertHistory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        transactionId: 'tx-renew',
+        creatorId: 'creator',
+        status: 'completed',
+      }),
+    );
+  });
+
+  it('does not capture payment when plan cannot be resolved', async () => {
+    jest
+      .mocked(db.query.subscriptionPaymentsHistory.findFirst)
+      .mockResolvedValue(undefined);
+    jest.mocked(db.query.subscriptions.findFirst).mockResolvedValue(undefined);
+    jest.mocked(db.select).mockReturnValue({
+      from: () => ({ where: () => ({ limit: async () => [] }) }),
+    } as never);
+
+    await handleSubscriptionPayment(body);
+
+    expect(capturePayment).not.toHaveBeenCalled();
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it('records failed payment when capturePayment throws', async () => {
+    jest
+      .mocked(db.query.subscriptionPaymentsHistory.findFirst)
+      .mockResolvedValue(undefined);
+    jest.mocked(db.query.subscriptions.findFirst).mockResolvedValue({
+      id: 'sub',
+      creatorId: 'creator',
+      planId: 'plan',
+      agreementId: 'agreement',
+      endAt: new Date('2999-01-01'),
+    } as never);
+    jest.mocked(db.select).mockReturnValue({
+      from: () => ({
+        where: () => ({
+          limit: async () => [
+            { id: 'plan', price: 399, billingCycle: 'monthly' },
+          ],
+        }),
+      }),
+    } as never);
+    jest.mocked(capturePayment).mockRejectedValue(new Error('capture timeout'));
+    const insertValues = jest.fn().mockResolvedValue(undefined);
+    jest.mocked(db.insert).mockReturnValue({ values: insertValues } as never);
+
+    await expect(handleSubscriptionPayment(body)).resolves.toBeUndefined();
+
+    expect(db.transaction).not.toHaveBeenCalled();
+    expect(insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        transactionId: 'tx-1',
+        status: 'failed',
+      }),
+    );
+  });
 });
