@@ -26,7 +26,7 @@ import { logger } from 'src/logger/logger';
 import { runInBackground } from 'src/utils/backgroundTask';
 import { sendTemplateEmail } from 'src/lib/sendTemplateEmail';
 import { mailSubject, templateName } from 'src/utils/mailServiceConstant';
-import { deleteSubscriptionService } from '../services/deleteSubscription.service';
+import { stopOtherCustomerBillingAgreements } from '../services/deleteSubscription.service';
 import { capturePayment } from 'src/modules/payment/services/capturePayment.service';
 
 export async function handleSubscriptionPayment(body: any) {
@@ -157,15 +157,9 @@ export async function handleSubscriptionPayment(body: any) {
       where: (t) => and(eq(t.creatorId, customerId)),
     });
 
-    if (
-      existingActiveSubscription?.agreementId &&
-      existingActiveSubscription.agreementId !== subscriptionId
-    ) {
-      await deleteSubscriptionService(customerId, {
-        preserveCreatorPlan: true,
-        notify: false,
-      });
-    }
+    const shouldStopOtherAgreements =
+      !existingActiveSubscription?.agreementId ||
+      existingActiveSubscription.agreementId !== subscriptionId;
 
     const formattedAmount = (amount / 100).toString();
     const processed = await db.transaction(async (tx) => {
@@ -287,7 +281,7 @@ export async function handleSubscriptionPayment(body: any) {
             nextPaymentAttemptAt: addBillingMonths(new Date(), billingMonths),
             ...baseData,
           })
-          .where(eq(subscriptions.creatorId, customerId));
+          .where(eq(subscriptions.id, existingSubscription.id));
       } else {
         await tx.insert(subscriptions).values({
           id: targetSubscriptionId,
@@ -349,6 +343,39 @@ export async function handleSubscriptionPayment(body: any) {
     });
 
     if (!processed) return;
+
+    if (shouldStopOtherAgreements) {
+      try {
+        const stopResult = await stopOtherCustomerBillingAgreements(
+          customerId,
+          {
+            keepSubscriptionId: subscriptionId,
+            knownSubscriptionIds: existingActiveSubscription?.agreementId
+              ? [existingActiveSubscription.agreementId]
+              : [],
+          },
+        );
+        if (stopResult?.failed?.length) {
+          logger.error(
+            'Failed to stop one or more previous billing agreements for customer',
+            {
+              customerId,
+              keepSubscriptionId: subscriptionId,
+              failedAgreementIds: stopResult.failed,
+            },
+          );
+        }
+      } catch (stopError) {
+        logger.error(
+          'Error stopping previous billing agreements after subscription payment',
+          {
+            customerId,
+            keepSubscriptionId: subscriptionId,
+            error: stopError,
+          },
+        );
+      }
+    }
 
     const [creator] = await db
       .select({ email: users.email, fullName: users.fullName })

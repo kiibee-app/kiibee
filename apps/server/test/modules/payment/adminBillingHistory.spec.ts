@@ -66,4 +66,26 @@ describe('creator subscription billing history', () => {
     ).rejects.toMatchObject({ status: 400 });
     expect(db.select).not.toHaveBeenCalled();
   });
+
+  it('supports renewal history with creator filter and escaped search', async () => {
+    const chain = {
+      from: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      offset: jest.fn().mockResolvedValue([]),
+    };
+    jest
+      .mocked(db.select)
+      .mockReturnValue(chain as unknown as ReturnType<typeof db.select>);
+
+    await adminBillingHistoryService('renewal', '2', 'creator-a', 'Pro%');
+
+    const query = new PgDialect().sqlToQuery(chain.where.mock.calls[0][0]);
+    expect(query.sql.toLowerCase()).toContain('ilike');
+    expect(query.params).toContain('creator-a');
+    expect(query.params).toContain('%Pro\\%%');
+    expect(chain.offset).toHaveBeenCalledWith(20);
+  });
 });

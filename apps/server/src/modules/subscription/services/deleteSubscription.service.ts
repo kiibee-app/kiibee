@@ -12,12 +12,124 @@ import { sendTemplateEmail } from 'src/lib/sendTemplateEmail';
 import { mailSubject, templateName } from 'src/utils/mailServiceConstant';
 import { runInBackground } from 'src/utils/backgroundTask';
 
+const INACTIVE_AGREEMENT_STATES = new Set([
+  'STOPPED',
+  'CANCELLED',
+  'CANCELED',
+  'DISABLED',
+]);
+
+const extractAgreementCustomerId = (item: any): string | undefined =>
+  item?.billingAgreement?.customerId ??
+  item?.subscription?.customerId ??
+  item?.customer?.id ??
+  item?.customerId;
+
+const extractAgreementState = (item: any): string =>
+  String(
+    item?.billingAgreement?.state ??
+      item?.billingAgreement?.status ??
+      item?.state ??
+      item?.status ??
+      '',
+  ).toUpperCase();
+
+export const stopOtherCustomerBillingAgreements = async (
+  customerId: string,
+  options: {
+    keepSubscriptionId?: string | null;
+    knownSubscriptionIds?: string[];
+  } = {},
+) => {
+  const known = new Set((options.knownSubscriptionIds ?? []).filter(Boolean));
+  const stopped: string[] = [];
+  const failed: string[] = [];
+  const seenAgreementIds = new Set<string>();
+  const authHeaders = {
+    Accept: 'application/json',
+    Authorization: `Bearer ${process.env.EPAY_API_KEY}`,
+  };
+
+  let nextUrl: string | undefined = externalApi.getBillingAgreements;
+  let pagesFetched = 0;
+
+  while (nextUrl && pagesFetched < 20) {
+    pagesFetched += 1;
+    const { data: agreements } = await axios.get(nextUrl, {
+      headers: authHeaders,
+    });
+    const items: any[] = Array.isArray(agreements?.items)
+      ? agreements.items
+      : [];
+
+    for (const item of items) {
+      const agreement = item?.billingAgreement ?? item;
+      const agreementId = agreement?.id;
+      const agreementSubId =
+        agreement?.subscriptionId ?? item?.subscription?.id;
+      if (!agreementId || seenAgreementIds.has(agreementId)) continue;
+      seenAgreementIds.add(agreementId);
+
+      if (
+        options.keepSubscriptionId &&
+        agreementSubId === options.keepSubscriptionId
+      ) {
+        continue;
+      }
+
+      const belongsToCustomer =
+        (agreementSubId && known.has(agreementSubId)) ||
+        extractAgreementCustomerId(item) === customerId;
+      if (!belongsToCustomer) continue;
+
+      if (INACTIVE_AGREEMENT_STATES.has(extractAgreementState(item))) {
+        continue;
+      }
+
+      try {
+        await axios.post(
+          externalApi.stopAgreement(agreementId),
+          {},
+          { headers: authHeaders },
+        );
+        stopped.push(agreementId);
+        logger.info('ePay duplicate/old billing agreement stopped', {
+          customerId,
+          agreementId,
+          subscriptionId: agreementSubId,
+        });
+      } catch (error: any) {
+        failed.push(agreementId);
+        logger.error('Failed to stop ePay billing agreement', {
+          customerId,
+          agreementId,
+          subscriptionId: agreementSubId,
+          error: error?.response?.data || error?.message,
+        });
+      }
+    }
+
+    const nextLink =
+      agreements?.nextPageUrl ??
+      agreements?.next ??
+      agreements?.links?.next ??
+      undefined;
+    nextUrl =
+      typeof nextLink === 'string' && nextLink.startsWith('http')
+        ? nextLink
+        : undefined;
+  }
+
+  return { stopped, failed };
+};
+
 export const deleteSubscriptionService = async (
   userId: string,
   options: {
     preserveCreatorPlan?: boolean;
     notify?: boolean;
     subscriptionId?: string;
+    keepSubscriptionId?: string;
   } = {},
 ) => {
   try {
@@ -53,36 +165,24 @@ export const deleteSubscriptionService = async (
 
     const subscriptionId = currentSubscription.agreementId;
 
-    const { data: agreements } = await axios.get(
-      externalApi.getBillingAgreements,
-      {
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${process.env.EPAY_API_KEY}`,
-        },
-      },
-    );
+    const data = await stopOtherCustomerBillingAgreements(userId, {
+      keepSubscriptionId: options.keepSubscriptionId,
+      knownSubscriptionIds: subscriptionId ? [subscriptionId] : [],
+    });
 
-    const agreement = agreements.items.find(
-      (item: any) => item.billingAgreement.subscriptionId === subscriptionId,
-    );
-
-    if (!agreement) {
-      return fail('Billing agreement not found', HttpStatus.NOT_FOUND);
+    if (data.failed.length > 0) {
+      return fail(
+        'Failed to stop one or more billing agreements',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
 
-    const billingAgreementId = agreement.billingAgreement.id;
-
-    const { data } = await axios.post(
-      externalApi.stopAgreement(billingAgreementId),
-      {},
-      {
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${process.env.EPAY_API_KEY}`,
-        },
-      },
-    );
+    if (data.stopped.length === 0 && !options.preserveCreatorPlan) {
+      logger.warn('No active billing agreement found to stop on ePay', {
+        userId,
+        subscriptionId,
+      });
+    }
 
     logger.info('ePay subscription stopped', data);
 

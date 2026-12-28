@@ -31,20 +31,24 @@ type BillingRow = {
   email: string | null;
   companyName: string | null;
   reference: string | null;
+  paymentReference?: string | null;
   description: string | null;
   itemType?: string;
   amount: string;
   currency: string;
   status: string;
   method: string | null;
+  isActive?: boolean;
   createdAt: string | null;
+  nextRenewalAt?: string | null;
   emailStatus?: string | null;
   emailSentAt?: string | null;
 };
+type BillingKind = "subscription" | "renewal" | "content";
 type BillingHistory = { items: BillingRow[]; page: number; hasMore: boolean };
 
 export function BillingHistory({ creatorId }: { creatorId?: string }) {
-  const [kind, setKind] = useState<"subscription" | "content">("subscription");
+  const [kind, setKind] = useState<BillingKind>("subscription");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -53,6 +57,15 @@ export function BillingHistory({ creatorId }: { creatorId?: string }) {
     setSearch(value);
     setPage(1);
   };
+  const tabs: BillingKind[] = creatorId
+    ? ["subscription", "renewal"]
+    : ["subscription", "renewal", "content"];
+  const tabLabel = (tab: BillingKind) =>
+    tab === "subscription"
+      ? "Subscription Payment History"
+      : tab === "renewal"
+        ? "Subscription Renewals"
+        : "Content Buy / Rent — ePay";
   const query = useQuery({
     refetchInterval: 15_000,
     queryKey: ["admin-billing-history", creatorId, kind, page, debouncedSearch],
@@ -74,27 +87,23 @@ export function BillingHistory({ creatorId }: { creatorId?: string }) {
         </BackLink>
       )}
       <h1>{creatorId ? "Subscription Billing History" : "Billing History"}</h1>
-      {!creatorId && (
-        <AllCreatorsHeader>
-          <AllCreatorsTabs>
-            {(["subscription", "content"] as const).map((tab) => (
-              <AllCreatorsTabButton
-                key={tab}
-                type="button"
-                $active={kind === tab}
-                onClick={() => {
-                  setKind(tab);
-                  setPage(1);
-                }}
-              >
-                {tab === "subscription"
-                  ? "Subscription Payment History"
-                  : "Content Buy / Rent — ePay"}
-              </AllCreatorsTabButton>
-            ))}
-          </AllCreatorsTabs>
-        </AllCreatorsHeader>
-      )}
+      <AllCreatorsHeader>
+        <AllCreatorsTabs>
+          {tabs.map((tab) => (
+            <AllCreatorsTabButton
+              key={tab}
+              type="button"
+              $active={kind === tab}
+              onClick={() => {
+                setKind(tab);
+                setPage(1);
+              }}
+            >
+              {tabLabel(tab)}
+            </AllCreatorsTabButton>
+          ))}
+        </AllCreatorsTabs>
+      </AllCreatorsHeader>
       <SearchContainer>
         <SearchIconWrapper>
           <SearchIcon />
@@ -103,7 +112,11 @@ export function BillingHistory({ creatorId }: { creatorId?: string }) {
           ref={searchInputRef}
           type="search"
           aria-label="Search billing history"
-          placeholder="Search name, email, company, transaction or content..."
+          placeholder={
+            kind === "renewal"
+              ? "Search name, email, company, agreement or plan..."
+              : "Search name, email, company, transaction or content..."
+          }
           value={search}
           onChange={(event) => updateSearch(event.target.value)}
         />
@@ -135,94 +148,168 @@ export function BillingHistory({ creatorId }: { creatorId?: string }) {
             <RequestsTable>
               <thead>
                 <tr>
-                  {[
-                    "Date",
-                    "Customer",
-                    "Company Name",
-                    kind === "subscription"
-                      ? "Subscription Plan"
-                      : "Content Name",
-                    "Type",
-                    "Transaction",
-                    "Amount",
-                    "Method",
-                    "Status",
-                    ...(kind === "subscription" ? ["Email"] : []),
-                  ].map((label) => (
+                  {(kind === "renewal"
+                    ? [
+                        "Last Paid",
+                        "Next Renewal",
+                        "Customer",
+                        "Company Name",
+                        "Subscription Plan",
+                        "Billing Cycle",
+                        "Agreement ID",
+                        "Amount",
+                        "Status",
+                      ]
+                    : [
+                        "Date",
+                        "Customer",
+                        "Company Name",
+                        kind === "subscription"
+                          ? "Subscription Plan"
+                          : "Content Name",
+                        "Type",
+                        "Transaction",
+                        "Amount",
+                        "Method",
+                        "Status",
+                        ...(kind === "subscription" ? ["Email"] : []),
+                      ]
+                  ).map((label) => (
                     <TableHeaderCell key={label}>{label}</TableHeaderCell>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {query.data.items.map((row) => (
-                  <tr key={row.id}>
-                    <TableBodyCell>
-                      {row.createdAt
-                        ? new Date(row.createdAt).toLocaleString()
-                        : "—"}
-                    </TableBodyCell>
-                    <TableBodyCell>{row.email || "—"}</TableBodyCell>
-                    <TableBodyCell>{row.companyName || "—"}</TableBodyCell>
-                    <TableBodyCell>{row.description || "—"}</TableBodyCell>
-                    <TableBodyCell>
-                      {row.itemType || "Subscription"}
-                    </TableBodyCell>
-                    <TableBodyCell>
-                      {row.reference ||
-                        (kind === "subscription" ? "—" : row.id)}
-                    </TableBodyCell>
-                    <TableBodyCell>
-                      {row.amount} {row.currency}
-                    </TableBodyCell>
-                    <TableBodyCell>{row.method || "—"}</TableBodyCell>
-                    <TableBodyCell>
-                      <strong
-                        style={{
-                          color:
-                            row.status === "failed"
-                              ? "#dc6b6b"
-                              : row.status === "pending"
-                                ? "#c56808"
-                                : ["completed", "paid", "succeeded"].includes(
-                                      row.status,
-                                    )
-                                  ? "#16803c"
-                                  : "inherit",
-                          fontWeight: 700,
-                        }}
-                      >
-                        {["completed", "paid", "succeeded"].includes(row.status)
-                          ? "Complete"
-                          : row.status === "pending"
-                            ? "Pending"
-                            : row.status === "failed"
-                              ? "Failed"
-                              : row.status === "cancelled"
-                                ? "Cancelled"
-                                : row.status}
-                      </strong>
-                    </TableBodyCell>
-                    {kind === "subscription" && (
-                      <TableBodyCell
-                        title={
-                          row.emailSentAt
-                            ? new Date(row.emailSentAt).toLocaleString()
-                            : undefined
-                        }
-                      >
-                        {row.emailStatus === "sent"
-                          ? "Sent"
-                          : row.emailStatus === "failed"
-                            ? "Failed"
-                            : row.emailStatus === "pending"
-                              ? "Pending"
-                              : row.emailStatus === "unavailable"
-                                ? "No email address"
-                                : "—"}
+                {query.data.items.map((row) =>
+                  kind === "renewal" ? (
+                    <tr key={row.id}>
+                      <TableBodyCell>
+                        {row.createdAt
+                          ? new Date(row.createdAt).toLocaleString()
+                          : "—"}
                       </TableBodyCell>
-                    )}
-                  </tr>
-                ))}
+                      <TableBodyCell>
+                        {row.nextRenewalAt
+                          ? new Date(row.nextRenewalAt).toLocaleString()
+                          : "—"}
+                      </TableBodyCell>
+                      <TableBodyCell>{row.email || "—"}</TableBodyCell>
+                      <TableBodyCell>{row.companyName || "—"}</TableBodyCell>
+                      <TableBodyCell>{row.description || "—"}</TableBodyCell>
+                      <TableBodyCell>{row.itemType || "—"}</TableBodyCell>
+                      <TableBodyCell>{row.reference || "—"}</TableBodyCell>
+                      <TableBodyCell>
+                        {row.amount} {row.currency}
+                      </TableBodyCell>
+                      <TableBodyCell>
+                        <strong
+                          style={{
+                            color:
+                              row.status === "overdue" ||
+                              row.status === "failed"
+                                ? "#dc6b6b"
+                                : row.status === "pending"
+                                  ? "#c56808"
+                                  : row.isActive &&
+                                      [
+                                        "completed",
+                                        "paid",
+                                        "succeeded",
+                                      ].includes(row.status)
+                                    ? "#16803c"
+                                    : "inherit",
+                            fontWeight: 700,
+                          }}
+                        >
+                          {row.isActive &&
+                          ["completed", "paid", "succeeded"].includes(
+                            row.status,
+                          )
+                            ? "Active"
+                            : row.status === "overdue"
+                              ? "Overdue"
+                              : row.status === "pending"
+                                ? "Pending"
+                                : row.status === "failed"
+                                  ? "Failed"
+                                  : row.status === "cancelled"
+                                    ? "Stopped"
+                                    : row.status}
+                        </strong>
+                      </TableBodyCell>
+                    </tr>
+                  ) : (
+                    <tr key={row.id}>
+                      <TableBodyCell>
+                        {row.createdAt
+                          ? new Date(row.createdAt).toLocaleString()
+                          : "—"}
+                      </TableBodyCell>
+                      <TableBodyCell>{row.email || "—"}</TableBodyCell>
+                      <TableBodyCell>{row.companyName || "—"}</TableBodyCell>
+                      <TableBodyCell>{row.description || "—"}</TableBodyCell>
+                      <TableBodyCell>
+                        {row.itemType || "Subscription"}
+                      </TableBodyCell>
+                      <TableBodyCell>
+                        {row.reference ||
+                          (kind === "subscription" ? "—" : row.id)}
+                      </TableBodyCell>
+                      <TableBodyCell>
+                        {row.amount} {row.currency}
+                      </TableBodyCell>
+                      <TableBodyCell>{row.method || "—"}</TableBodyCell>
+                      <TableBodyCell>
+                        <strong
+                          style={{
+                            color:
+                              row.status === "failed"
+                                ? "#dc6b6b"
+                                : row.status === "pending"
+                                  ? "#c56808"
+                                  : ["completed", "paid", "succeeded"].includes(
+                                        row.status,
+                                      )
+                                    ? "#16803c"
+                                    : "inherit",
+                            fontWeight: 700,
+                          }}
+                        >
+                          {["completed", "paid", "succeeded"].includes(
+                            row.status,
+                          )
+                            ? "Complete"
+                            : row.status === "pending"
+                              ? "Pending"
+                              : row.status === "failed"
+                                ? "Failed"
+                                : row.status === "cancelled"
+                                  ? "Cancelled"
+                                  : row.status}
+                        </strong>
+                      </TableBodyCell>
+                      {kind === "subscription" && (
+                        <TableBodyCell
+                          title={
+                            row.emailSentAt
+                              ? new Date(row.emailSentAt).toLocaleString()
+                              : undefined
+                          }
+                        >
+                          {row.emailStatus === "sent"
+                            ? "Sent"
+                            : row.emailStatus === "failed"
+                              ? "Failed"
+                              : row.emailStatus === "pending"
+                                ? "Pending"
+                                : row.emailStatus === "unavailable"
+                                  ? "No email address"
+                                  : "—"}
+                        </TableBodyCell>
+                      )}
+                    </tr>
+                  ),
+                )}
               </tbody>
             </RequestsTable>
           </TableScrollWrapper>
