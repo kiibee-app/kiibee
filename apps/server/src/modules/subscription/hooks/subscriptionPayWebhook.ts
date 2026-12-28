@@ -29,6 +29,22 @@ import { mailSubject, templateName } from 'src/utils/mailServiceConstant';
 import { deleteSubscriptionService } from '../services/deleteSubscription.service';
 import { capturePayment } from 'src/modules/payment/services/capturePayment.service';
 
+function parseBillingMonths(billingPeriod?: string | null): number {
+  const value = billingPeriod?.trim().toLowerCase();
+  if (!value) return 1;
+  const aliases: Record<string, number> = {
+    monthly: 1,
+    quarterly: 3,
+    semiannual: 6,
+    yearly: 12,
+    annually: 12,
+  };
+  if (aliases[value]) return aliases[value];
+  const match = value.match(/^(\d+)\s*months?$/);
+  const parsed = match ? Number(match[1]) : Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
+}
+
 export async function handleSubscriptionPayment(body: any) {
   try {
     const transaction = body?.data?.transaction ?? body?.transaction;
@@ -38,20 +54,28 @@ export async function handleSubscriptionPayment(body: any) {
       id: transactionId,
       reference,
       amount,
-      customerId,
+      customerId: rawCustomerId,
       currency,
       state,
       paymentMethodDisplayText,
       paymentMethodExpiry,
       paymentMethodSubType,
       paymentMethodType,
-      subscriptionId,
+      subscriptionId: rawSubscriptionId,
       textOnStatement,
       paymentMethodId,
     } = transaction;
 
+    const subscriptionId =
+      rawSubscriptionId ??
+      body?.data?.subscription?.id ??
+      body?.subscription?.id;
+
     if (state === PAYMENT_STATUS.PAYMENT_FAILED) {
-      await handleFailedSubscriptionPayment(transaction);
+      await handleFailedSubscriptionPayment(transaction, {
+        subscriptionId,
+        customerId: rawCustomerId,
+      });
       return;
     }
 
@@ -75,6 +99,23 @@ export async function handleSubscriptionPayment(body: any) {
       return;
     }
 
+    const existingSubByAgreement = subscriptionId
+      ? await db.query.subscriptions.findFirst({
+          where: (t) => eq(t.agreementId, subscriptionId),
+        })
+      : undefined;
+
+    const customerId = rawCustomerId ?? existingSubByAgreement?.creatorId;
+    if (!customerId) {
+      logger.error(
+        '⚠️ Missing customerId in subscription webhook for reference:',
+        reference,
+        'or subscription:',
+        subscriptionId,
+      );
+      return;
+    }
+
     const checkout = await resolveSubscriptionCheckout(
       reference,
       customerId,
@@ -82,22 +123,9 @@ export async function handleSubscriptionPayment(body: any) {
       currency ?? CURRENCY.DKK,
     );
     const planReference = checkout?.planId ?? reference;
-    const billingMonths = checkout?.billingMonths ?? 1;
-    const captureResult = await capturePayment({
-      transactionId,
-      amount,
-      idempotencyKey: `capture-${transactionId}`,
-    });
-
-    if (captureResult?.success === false) {
-      logger.error(
-        '❌ Subscription payment capture failed:',
-        transactionId,
-        captureResult.errorCode,
-      );
-      await handleFailedSubscriptionPayment(transaction);
-      return;
-    }
+    const billingMonths =
+      checkout?.billingMonths ??
+      parseBillingMonths(existingSubByAgreement?.billingPeriod);
 
     let plan: any;
 
@@ -120,27 +148,13 @@ export async function handleSubscriptionPayment(body: any) {
       );
     }
 
-    if (!plan) {
-      const existingSub = await db.query.subscriptions.findFirst({
-        where: (t) => eq(t.agreementId, subscriptionId),
-      });
-
-      if (existingSub) {
-        const [cp] = await db
-          .select()
-          .from(creatorPlans)
-          .where(eq(creatorPlans.id, existingSub.planId))
-          .limit(1);
-
-        if (cp) {
-          const [p] = await db
-            .select()
-            .from(plans)
-            .where(eq(plans.id, cp.planId))
-            .limit(1);
-          plan = p;
-        }
-      }
+    if (!plan && existingSubByAgreement) {
+      const [p] = await db
+        .select()
+        .from(plans)
+        .where(eq(plans.id, existingSubByAgreement.planId))
+        .limit(1);
+      plan = p;
     }
 
     if (!plan) {
@@ -153,9 +167,45 @@ export async function handleSubscriptionPayment(body: any) {
       return;
     }
 
-    const existingActiveSubscription = await db.query.subscriptions.findFirst({
-      where: (t) => and(eq(t.creatorId, customerId)),
-    });
+    let captureResult: any;
+    try {
+      captureResult = await capturePayment({
+        transactionId,
+        amount,
+        idempotencyKey: `capture-${transactionId}`,
+      });
+    } catch (captureError) {
+      logger.error(
+        '❌ Subscription payment capture threw error:',
+        transactionId,
+        captureError,
+      );
+      await handleFailedSubscriptionPayment(transaction, {
+        subscriptionId,
+        customerId,
+      });
+      return;
+    }
+
+    if (captureResult?.success === false) {
+      logger.error(
+        '❌ Subscription payment capture failed:',
+        transactionId,
+        captureResult.errorCode,
+      );
+      await handleFailedSubscriptionPayment(transaction, {
+        subscriptionId,
+        customerId,
+      });
+      return;
+    }
+
+    const existingActiveSubscription =
+      existingSubByAgreement?.creatorId === customerId
+        ? existingSubByAgreement
+        : await db.query.subscriptions.findFirst({
+            where: (t) => and(eq(t.creatorId, customerId)),
+          });
 
     if (
       existingActiveSubscription?.agreementId &&
@@ -412,20 +462,44 @@ export async function handleSubscriptionPayment(body: any) {
   }
 }
 
-async function handleFailedSubscriptionPayment(transaction: any) {
+async function handleFailedSubscriptionPayment(
+  transaction: any,
+  fallbacks: { subscriptionId?: string; customerId?: string } = {},
+) {
   try {
     const {
       id: transactionId,
       reference,
       amount,
-      customerId,
+      customerId: rawCustomerId,
       currency,
-      subscriptionId,
+      subscriptionId: rawSubscriptionId,
       paymentMethodDisplayText,
       paymentMethodExpiry,
       paymentMethodSubType,
       paymentMethodType,
     } = transaction;
+
+    const subscriptionId = rawSubscriptionId ?? fallbacks.subscriptionId;
+    const existingSubByAgreement = subscriptionId
+      ? await db.query.subscriptions.findFirst({
+          where: (t) => eq(t.agreementId, subscriptionId),
+        })
+      : undefined;
+    const customerId =
+      rawCustomerId ??
+      fallbacks.customerId ??
+      existingSubByAgreement?.creatorId;
+
+    if (!customerId) {
+      logger.error(
+        'Missing customerId for failed subscription payment:',
+        reference,
+        'or subscription:',
+        subscriptionId,
+      );
+      return;
+    }
 
     const checkout = await resolveSubscriptionCheckout(
       reference,
@@ -519,23 +593,15 @@ async function handleFailedSubscriptionPayment(transaction: any) {
           );
         }
 
-        if (!planIdForNewSub) {
-          const existingSubByAgreement = await db.query.subscriptions.findFirst(
-            {
-              where: (t) => eq(t.agreementId, subscriptionId),
-            },
-          );
+        if (!planIdForNewSub && existingSubByAgreement?.planId) {
+          const [p] = await db
+            .select()
+            .from(plans)
+            .where(eq(plans.id, existingSubByAgreement.planId))
+            .limit(1);
 
-          if (existingSubByAgreement) {
-            const [cp] = await db
-              .select()
-              .from(creatorPlans)
-              .where(eq(creatorPlans.id, existingSubByAgreement.planId))
-              .limit(1);
-
-            if (cp?.planId) {
-              planIdForNewSub = cp.planId;
-            }
+          if (p?.id) {
+            planIdForNewSub = p.id;
           }
         }
 
